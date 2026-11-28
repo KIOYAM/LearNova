@@ -1,0 +1,117 @@
+[
+  {
+    "name": "Sign in and retain a private learner profile",
+    "sanity": true,
+    "viewport": "desktop",
+    "covers": [
+      "AppDeploy authentication",
+      "private per-user profile persistence",
+      "onboarding"
+    ],
+    "description": "Verifies a learner can save and reload their personal profile.",
+    "steps": [
+      "Sign in with an AppDeploy account",
+      "Complete the profile with an exam goal and language",
+      "Save and reload the app"
+    ],
+    "expected": "The profile remains available in the signed-in learner workspace."
+  },
+  {
+    "name": "Import a book, generate batches, reopen old questions and extend a live test",
+    "viewport": "desktop",
+    "covers": [
+      "PDF page extraction",
+      "DOCX and TXT import",
+      "scanned PDF OCR batching",
+      "chunked document storage",
+      "chapter rotation",
+      "four-option MCQ validation",
+      "source references",
+      "question deduplication",
+      "saved question batch history",
+      "reopen prior generated questions",
+      "append questions during active test while preserving answers",
+      "attempt-to-question history persistence",
+      "open completed test from analytics history",
+      "clear managed AI quota and provider errors"
+    ],
+    "description": "Verifies book-level question batches are saved and reusable, learners can add questions without losing answers, and AI failures produce actionable feedback.",
+    "steps": [
+      "Import a study book and generate a first practice batch",
+      "Answer at least one question",
+      "Choose Add more questions and generate another batch",
+      "Verify the earlier answer is still selected and the new questions are appended",
+      "Submit the test and open the saved test from Analytics history",
+      "Open a book's question history and reopen a saved batch"
+    ],
+    "expected": "The completed test opens its exact saved questions, both batches remain visible under the selected book, adding questions preserves earlier answers, and any AI quota or provider failure is explained with a clear retry or settings action."
+  },
+  {
+    "name": "Submit a test and retain analytics and review cards",
+    "viewport": "desktop",
+    "covers": [
+      "server-side answer grading",
+      "attempt history persistence",
+      "chapter accuracy breakdown",
+      "XP and personal best",
+      "spaced repetition queue creation",
+      "SM-2 review scheduling",
+      "attempt question ID persistence"
+    ],
+    "description": "Verifies scoring is server-calculated and missed questions enter the persistent review queue.",
+    "steps": [
+      "Complete a generated practice set and submit all answers",
+      "Open Analytics and inspect the saved result",
+      "Open Smart review and reveal a due question",
+      "Rate recall as Again or Good",
+      "Reload and verify the next review schedule remains saved"
+    ],
+    "expected": "The attempt, question references and score persist, and the review card is rescheduled according to the selected recall rating."
+  },
+  {
+    "name": "Persist study missions and share a public achievement",
+    "viewport": "desktop",
+    "covers": [
+      "adaptive coach plan persistence",
+      "mission completion persistence",
+      "public achievement creation",
+      "anonymous public achievement access",
+      "share-link privacy boundary",
+      "achievement link revocation"
+    ],
+    "description": "Verifies coach tasks are saved and a chosen achievement can be viewed without signing in.",
+    "steps": [
+      "Generate a Study Coach mission plan",
+      "Mark one mission complete and reload the app",
+      "Create a public share link for the completed mission",
+      "Open the link in a signed-out browser session",
+      "Revoke the link from the signed-in account and reopen it"
+    ],
+    "expected": "Mission completion remains saved, the anonymous page shows only the shared achievement summary, and a revoked link returns an unavailable message."
+  },
+  {
+    "name": "Use forms and learning tools on a narrow mobile screen",
+    "viewport": "mobile",
+    "covers": [
+      "persisted reminder preferences",
+      "timezone-aware reminder schedule",
+      "explicit push notification permission",
+      "unsupported document validation",
+      "complete answer submission guardrail",
+      "mobile import and review layout",
+      "mobile question navigation without horizontal page overflow",
+      "mobile saved question history controls",
+      "responsive AI settings form layout",
+      "per-user provider key selection and saved-provider switching"
+    ],
+    "description": "Verifies learning forms, settings fields and practice controls remain usable on a 375-pixel viewport without sideways scrolling.",
+    "steps": [
+      "Open My library on a 375-pixel mobile viewport",
+      "Open a book's question history and reopen a saved batch",
+      "Answer a question and open Add more questions",
+      "Open Settings and inspect the reminder and AI provider fields",
+      "Switch between managed AI and a personal provider option, then inspect the saved-provider status"
+    ],
+    "expected": "All form fields and buttons fit the viewport, text wraps within cards, no horizontal page scrolling is needed, and provider settings clearly show whether a key is saved for the signed-in account."
+  }
+]

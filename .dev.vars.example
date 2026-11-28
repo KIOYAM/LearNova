@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development
+AI_KEY_SECRET=replace-with-a-random-32-byte-secret
+ALLOW_SEED=true
+SEED_TOKEN=replace-with-a-random-seed-token

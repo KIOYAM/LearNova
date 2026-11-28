@@ -1,0 +1,8 @@
+[
+  {
+    "name": "learnova-study-reminders",
+    "cron": "*/5 * * * *",
+    "handler": "reminderCronHandler",
+    "timezone": "Asia/Kolkata"
+  }
+]

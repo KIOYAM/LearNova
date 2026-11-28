@@ -1,0 +1,51 @@
+import { Hono } from 'hono';
+import { HttpError, resolveUser, type AppEnv } from './lib';
+import adminRoutes from './routes/admin';
+import authRoutes from './routes/auth';
+import classroomRoutes from './routes/classrooms';
+import learningRoutes from './routes/learning';
+import materialRoutes from './routes/materials';
+import seedRoutes from './routes/seed';
+import testRoutes from './routes/tests';
+import toolRoutes from './routes/tools';
+
+const app = new Hono<AppEnv>();
+
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('X-Frame-Options', 'SAMEORIGIN');
+});
+
+app.use('/api/*', async (c, next) => {
+  c.set('user', await resolveUser(c));
+  await next();
+  c.header('Cache-Control', 'no-store');
+});
+
+app.get('/api/health', c => c.json({ ok: true, service: 'learnova', time: new Date().toISOString() }));
+
+app.route('/api', authRoutes);
+app.route('/api', classroomRoutes);
+app.route('/api', materialRoutes);
+app.route('/api', learningRoutes);
+app.route('/api', testRoutes);
+app.route('/api', toolRoutes);
+app.route('/api', adminRoutes);
+app.route('/api', seedRoutes);
+
+app.notFound(c => {
+  if (new URL(c.req.url).pathname.startsWith('/api/')) {
+    return c.json({ error: 'That API endpoint does not exist.' }, 404);
+  }
+  return c.env.ASSETS.fetch(c.req.raw);
+});
+
+app.onError((err, c) => {
+  if (err instanceof HttpError) return c.json({ error: err.message }, err.status as 400);
+  console.error('Unhandled error', err);
+  return c.json({ error: 'Something went wrong on the server. Please retry.' }, 500);
+});
+
+export default app;
