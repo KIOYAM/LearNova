@@ -4,6 +4,7 @@ import {
   membership, normalizeEmail, notify, nowIso, one, text, token, uid, validEmail,
   type AppEnv,
 } from '../lib';
+import { assertStudentCapacity, studentCapacity } from '../settings';
 
 const classrooms = new Hono<AppEnv>();
 
@@ -89,6 +90,8 @@ classrooms.get('/classrooms/:id', async c => {
     rooms, members: teacher ? members : members.filter(row => row.user_id === currentUser(c).id),
     invitations: teacher ? invitations : [],
     materials, tests,
+    // Live seat usage for the owner so the invitation card can show "3 of 10 seats".
+    studentCapacity: teacher ? await studentCapacity(c, classroom.owner_id) : null,
   });
 });
 
@@ -185,6 +188,17 @@ classrooms.post('/classrooms/:id/invitations', async c => {
   const existing = await one<{ id: string }>(c,
     `SELECT m.id FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.classroom_id = ? AND u.email = ?`, classroom.id, email);
   if (existing) fail('That person is already a participant in this classroom.', 409);
+
+  // Licence enforcement (server-side, so the cap cannot be bypassed by calling the API
+  // directly). Pending invitations count as reserved seats to prevent over-inviting;
+  // a student already enrolled with this teacher does not need a new seat.
+  const seated = await one<{ n: number }>(c,
+    `SELECT COUNT(*) AS n FROM memberships m
+     JOIN classrooms owned ON owned.id = m.classroom_id
+     JOIN users u ON u.id = m.user_id
+     WHERE owned.owner_id = ? AND u.email = ? AND m.role = 'student'`, user.id, email);
+  if (!Number(seated?.n ?? 0)) await assertStudentCapacity(c, user.id, { includePending: true });
+
   const inviteToken = token(24);
   const id = uid('inv');
   const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();

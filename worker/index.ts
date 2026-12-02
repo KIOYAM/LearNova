@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { HttpError, resolveUser, type AppEnv } from './lib';
+import { ensureSchema } from './schema';
 import adminRoutes from './routes/admin';
 import authRoutes from './routes/auth';
 import classroomRoutes from './routes/classrooms';
@@ -19,6 +20,9 @@ app.use('*', async (c, next) => {
 });
 
 app.use('/api/*', async (c, next) => {
+  // Additive platform DDL once per isolate so preview/production databases pick up the
+  // settings table and publishing columns without a manual migration step.
+  await ensureSchema(c);
   c.set('user', await resolveUser(c));
   await next();
   c.header('Cache-Control', 'no-store');

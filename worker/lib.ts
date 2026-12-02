@@ -85,7 +85,7 @@ export async function batch(c: AppContext, statements: D1PreparedStatement[]): P
 /* Passwords and sessions                                             */
 /* ------------------------------------------------------------------ */
 
-const PBKDF2_ITERATIONS = 150_000;
+const PBKDF2_ITERATIONS = 100_000;
 
 function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes));

@@ -6,6 +6,7 @@ import {
 import {
   all, audit, currentUser, exec, fail, HttpError, notify, nowIso, one, optionsOf, text, uid, type AppEnv, type QuestionRow,
 } from '../lib';
+import { intSetting, loadPlatformSettings } from '../settings';
 
 const tools = new Hono<AppEnv>();
 
@@ -325,10 +326,15 @@ tools.post('/ai/test', async c => {
 tools.post('/ocr', async c => {
   const user = currentUser(c);
   const body = (await c.req.json().catch(() => ({}))) as { images?: Array<{ data: string; mimeType: string }> };
-  const images = Array.isArray(body.images) ? body.images.slice(0, 5) : [];
-  if (!images.length) fail('Send one to five page images to read.', 400);
+  // Batch size and payload limits are administrator settings so OCR can be tuned for the
+  // provider in use rather than being fixed in the worker.
+  const settings = await loadPlatformSettings(c);
+  const maxImages = intSetting(settings, 'ocr_batch_images');
+  const maxBytes = intSetting(settings, 'ocr_batch_bytes');
+  const images = Array.isArray(body.images) ? body.images.slice(0, maxImages) : [];
+  if (!images.length) fail('Send one to ' + maxImages + ' page images to read.', 400);
   const bytes = images.reduce((sum, image) => sum + Math.floor(String(image.data ?? '').length * 0.75), 0);
-  if (bytes > 6 * 1024 * 1024) fail('The OCR batch is too large. Reduce the page image size.', 413);
+  if (bytes > maxBytes) fail('The OCR batch is too large (' + maxImages + ' images / ' + Math.round(maxBytes / 1024 / 1024) + ' MB maximum). Reduce the page image size.', 413);
   try {
     const pages = await ocrImages(c, user.id, images.map(image => ({ data: image.data, mimeType: image.mimeType || 'image/jpeg' })));
     return c.json({ pages });

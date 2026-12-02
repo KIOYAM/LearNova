@@ -61,10 +61,17 @@ secret) immediately afterwards; the demo accounts share a published password.
 
 ## Freebuff Sites
 
-Freebuff Sites can also host a Workers bundle with D1 and R2 bindings, but it needs an authorised site
-and storage provisioned for that site (bindings must be named `DB` and `FILES` to match this code).
-Nothing has been deployed from this workspace, so treat that path as unverified until a deployment is
-actually performed and the running site is checked.
+Freebuff Sites hosts this app: the Worker bundle in `build/worker/worker.js`, static assets from `dist/`,
+and site storage with bindings `DB` (D1) and `FILES` (R2), declared in `deploy-manifest.json`.
+
+| Environment | URL | Status |
+| --- | --- | --- |
+| Production | <https://learnova-mqlxqa.freebuff.site> | published, last deploy 2026-12-02 |
+| Preview | <https://learnova-mqlxqa-preview.freebuff.site> | published, last deploy 2026-12-02 |
+
+Each environment has its own database, so accounts and demo data do not carry over between preview and
+production, or from a local `.wrangler/state`. After a first deploy, register an account to claim the
+administrator role; demo accounts require seeding that environment's database.
 
 ## AppDeploy
 

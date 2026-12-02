@@ -7,3 +7,7 @@ dist/
 *.log
 .env
 .DS_Store
+
+# Build artifacts — regenerate with `npm run build` and `npx wrangler deploy --dry-run`
+build/
+worker-bundle.js

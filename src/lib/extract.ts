@@ -1,53 +1,64 @@
 import mammoth from 'mammoth';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { chunkText, headingOf, splitAt } from './chunk';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 export type Section = { title: string; text: string; pageNo?: number };
 
-const MAX_SECTIONS = 500;
-const MAX_SECTION_CHARS = 11_000;
+/**
+ * Client-side caps. The authoritative numbers live in `platform_settings` and arrive
+ * from `GET /api/limits`; these fallbacks only cover the case where that request fails,
+ * so extraction can still run. Nothing here is a business rule.
+ */
+export type ExtractLimits = {
+  maxSections?: number;
+  maxSectionChars?: number;
+  ocrBatchImages?: number;
+  ocrPageScale?: number;
+  ocrJpegQuality?: number;
+  ocrScanThreshold?: number;
+};
 
-function headingOf(text: string, fallback: string): string {
-  const line = text.split('\n').map(value => value.trim()).find(Boolean);
-  if (line && line.length >= 3 && line.length <= 80 && !/[.!?]$/.test(line)) return line;
-  return fallback;
-}
+const FALLBACK_LIMITS: Required<ExtractLimits> = {
+  maxSections: 500,
+  maxSectionChars: 11_000,
+  ocrBatchImages: 5,
+  ocrPageScale: 1.4,
+  ocrJpegQuality: 0.78,
+  ocrScanThreshold: 0.2,
+};
 
-function chunkText(text: string, fallbackTitle: string): Section[] {
-  const paragraphs = text.split(/\n{2,}/).map(value => value.trim()).filter(Boolean);
-  const sections: Section[] = [];
-  let buffer = '';
-  const flush = () => {
-    if (!buffer.trim()) return;
-    sections.push({ title: headingOf(buffer, fallbackTitle + ' ' + (sections.length + 1)), text: buffer.slice(0, MAX_SECTION_CHARS) });
-    buffer = '';
-  };
-  for (const paragraph of paragraphs.length ? paragraphs : [text]) {
-    if ((buffer + '\n\n' + paragraph).length > MAX_SECTION_CHARS) flush();
-    buffer = buffer ? buffer + '\n\n' + paragraph : paragraph;
-  }
-  flush();
-  return sections.length ? sections : [{ title: fallbackTitle, text }];
-}
+// chunkText, splitAt and headingOf live in ./chunk so they can be tested without pdf.js.
 
-async function ocrPage(page: any): Promise<string> {
-  const viewport = page.getViewport({ scale: 1.4 });
+async function ocrPage(page: any, scale: number, quality: number): Promise<string> {
+  const viewport = page.getViewport({ scale });
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Could not prepare the page for OCR.');
   await page.render({ canvasContext: context, viewport }).promise;
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+  const dataUrl = canvas.toDataURL('image/jpeg', quality);
   return dataUrl.split(',')[1];
 }
 
-export async function extractSections(file: File, onProgress?: (message: string, percent: number) => void): Promise<Section[]> {
+export async function extractSections(file: File, onProgress?: (message: string, percent: number) => void, limits?: ExtractLimits): Promise<Section[]> {
+  // Clamp the incoming limits so a malformed response cannot produce a zero-length chunk.
+  const maxSections = Math.max(1, Math.round(limits?.maxSections ?? FALLBACK_LIMITS.maxSections));
+  const maxSectionChars = Math.max(500, Math.round(limits?.maxSectionChars ?? FALLBACK_LIMITS.maxSectionChars));
+  const ocrBatchImages = Math.max(1, Math.round(limits?.ocrBatchImages ?? FALLBACK_LIMITS.ocrBatchImages));
+  const pageScale = Math.max(0.5, Number(limits?.ocrPageScale ?? FALLBACK_LIMITS.ocrPageScale));
+  const jpegQuality = Math.min(1, Math.max(0.3, Number(limits?.ocrJpegQuality ?? FALLBACK_LIMITS.ocrJpegQuality)));
+  const scanThreshold = Math.min(1, Math.max(0, Number(limits?.ocrScanThreshold ?? FALLBACK_LIMITS.ocrScanThreshold)));
+
   const name = file.name.toLowerCase();
   if (file.type === 'application/pdf' || name.endsWith('.pdf')) {
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    if (pdf.numPages > maxSections) {
+      throw new Error('This PDF has ' + pdf.numPages + ' pages; the import limit is ' + maxSections + '. Split the file into volumes.');
+    }
     const pages: string[] = [];
     let readable = 0;
     for (let pageNo = 1; pageNo <= pdf.numPages; pageNo += 1) {
@@ -58,13 +69,15 @@ export async function extractSections(file: File, onProgress?: (message: string,
       pages.push(text);
       onProgress?.('Reading page ' + pageNo + ' of ' + pdf.numPages, Math.round((pageNo / pdf.numPages) * 60));
     }
-    if (readable < Math.max(1, Math.ceil(pdf.numPages * 0.2))) {
+
+    if (readable < Math.max(1, Math.ceil(pdf.numPages * scanThreshold))) {
       onProgress?.('Scanned pages detected — running OCR with your AI provider…', 62);
       const results: string[] = [];
-      for (let index = 0; index < pdf.numPages; index += 5) {
+      for (let index = 0; index < pdf.numPages; index += ocrBatchImages) {
         const batch: string[] = [];
-        for (let offset = index; offset < Math.min(index + 5, pdf.numPages); offset += 1) {
-          batch.push(await ocrPage(await pdf.getPage(offset + 1)));
+        const count = Math.min(ocrBatchImages, pdf.numPages - index);
+        for (let offset = 0; offset < count; offset += 1) {
+          batch.push(await ocrPage(await pdf.getPage(index + offset + 1), pageScale, jpegQuality));
         }
         try {
           const response = await fetch('/api/ocr', {
@@ -78,22 +91,45 @@ export async function extractSections(file: File, onProgress?: (message: string,
         } catch (err) {
           throw new Error('This PDF looks scanned and OCR could not read it: ' + (err instanceof Error ? err.message : 'unknown error'));
         }
-        onProgress?.('OCR saved pages ' + Math.min(index + 5, pdf.numPages) + ' of ' + pdf.numPages, 62 + Math.round((Math.min(index + 5, pdf.numPages) / pdf.numPages) * 35));
+        const done = Math.min(index + ocrBatchImages, pdf.numPages);
+        onProgress?.('OCR saved pages ' + done + ' of ' + pdf.numPages, 62 + Math.round((done / pdf.numPages) * 35));
       }
-      return results.map((text, index) => ({ title: 'Page ' + (index + 1), text: text || '[no text detected]', pageNo: index + 1 })).slice(0, MAX_SECTIONS);
+      // OCR text can be longer than one section, so split it instead of truncating.
+      const sections: Section[] = [];
+      results.forEach((text, index) => {
+        const parts = splitAt(text, maxSectionChars);
+        if (!parts.length) {
+          sections.push({ title: 'Page ' + (index + 1), text: '[no text detected]', pageNo: index + 1 });
+          return;
+        }
+        parts.forEach((part, partIndex) => sections.push({
+          title: partIndex === 0 ? 'Page ' + (index + 1) : 'Page ' + (index + 1) + ' (cont.)',
+          text: part, pageNo: index + 1,
+        }));
+      });
+      return sections.slice(0, maxSections);
     }
-    const sections: Section[] = pages.map((text, index) => ({ title: headingOf(text, 'Page ' + (index + 1)), text, pageNo: index + 1 }));
+
+    const sections: Section[] = [];
+    pages.forEach((text, index) => {
+      // A single PDF page is often longer than the section cap; split rather than slice.
+      splitAt(text, maxSectionChars).forEach((part, partIndex) => sections.push({
+        title: partIndex === 0 ? headingOf(text, 'Page ' + (index + 1)) : 'Page ' + (index + 1) + ' (cont.)',
+        text: part, pageNo: index + 1,
+      }));
+    });
     const nonEmpty = sections.filter(section => section.text.trim().length > 20);
-    return (nonEmpty.length ? nonEmpty : sections).slice(0, MAX_SECTIONS);
+    return (nonEmpty.length ? nonEmpty : sections).slice(0, maxSections);
   }
+
   if (name.endsWith('.docx') || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
     onProgress?.('Reading the DOCX document…', 40);
     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-    return chunkText(result.value, file.name.replace(/\.[^.]+$/, '')).slice(0, MAX_SECTIONS);
+    return chunkText(result.value, file.name.replace(/\.[^.]+$/, ''), maxSectionChars).slice(0, maxSections);
   }
   if (file.type === 'text/plain' || name.endsWith('.txt') || name.endsWith('.md')) {
     onProgress?.('Reading the text file…', 50);
-    return chunkText(await file.text(), file.name.replace(/\.[^.]+$/, '')).slice(0, MAX_SECTIONS);
+    return chunkText(await file.text(), file.name.replace(/\.[^.]+$/, ''), maxSectionChars).slice(0, maxSections);
   }
   throw new Error('Supported formats: PDF, DOCX, TXT and Markdown.');
 }

@@ -1,18 +1,49 @@
 import { Hono } from 'hono';
 import { aiErrorMessage, generateText, parseAiJson } from '../ai';
 import {
-  all, audit, currentUser, exec, fail, HttpError, nowIso, one, optionsOf, text, uid, type AppEnv, type QuestionRow,
+  all, audit, currentUser, exec, fail, HttpError, notify, nowIso, one, optionsOf, text, uid,
+  type AppContext, type AppEnv, type QuestionRow,
 } from '../lib';
+import { clientLimits, intSetting, loadPlatformSettings, studentCapacity } from '../settings';
 
 const learning = new Hono<AppEnv>();
 
 type SectionInput = { title?: string; text?: string; pageNo?: number };
 
-async function ownedBook(c: Parameters<typeof one>[0], id: string, userId: string) {
-  const book = await one<{ id: string; owner_id: string; title: string; subject: string; exam: string; grade: string; language: string; section_count: number; material_id: string | null; created_at: string }>(
-    c, 'SELECT * FROM books WHERE id = ?', id);
+type BookRow = {
+  id: string; owner_id: string; material_id: string | null; title: string; subject: string; exam: string;
+  grade: string; language: string; section_count: number; created_at: string;
+  publish_status: 'draft' | 'published';
+  visibility: 'private' | 'teachers' | 'students';
+  published_at: string | null; published_by: string | null;
+};
+
+async function ownedBook(c: Parameters<typeof one>[0], id: string, userId: string): Promise<BookRow> {
+  const book = await one<BookRow>(c, 'SELECT * FROM books WHERE id = ?', id);
   if (!book || book.owner_id !== userId) fail('Book not found in your library.', 404);
   return book;
+}
+
+/**
+ * Resolves a book the current user may read. Ownership always wins; otherwise the
+ * publish queue decides: 'teachers' is visible to every teacher (the platform catalog)
+ * and 'students' is visible to learners enrolled in the owning teacher's classrooms.
+ * Everything else returns 404 so private books do not leak their existence.
+ */
+async function readableBook(c: AppContext, id: string, user: { id: string; role: string }): Promise<BookRow> {
+  const book = await one<BookRow>(c, 'SELECT * FROM books WHERE id = ?', id);
+  if (!book) fail('Book not found.', 404);
+  if (book.owner_id === user.id || user.role === 'admin') return book;
+  if (book.publish_status === 'published') {
+    if (book.visibility === 'teachers' && user.role === 'teacher') return book;
+    if (book.visibility === 'students' && user.role === 'student') {
+      const enrolled = await one<{ n: number }>(c,
+        `SELECT COUNT(*) AS n FROM memberships m JOIN classrooms c ON c.id = m.classroom_id
+         WHERE m.user_id = ? AND c.owner_id = ? AND m.role = 'student'`, user.id, book.owner_id);
+      if (Number(enrolled?.n ?? 0) > 0) return book;
+    }
+  }
+  fail('Book not found in your library.', 404);
 }
 
 function normalize(value: string): string {
@@ -29,6 +60,73 @@ learning.get('/books', async c => {
   return c.json({ books: rows });
 });
 
+/**
+ * Published catalogue for the current role. Teachers see platform/admin books that were
+ * published to teachers; students see books their own teachers published to students.
+ * This is what makes the publish queue meaningful instead of a stored flag.
+ */
+learning.get('/books/catalog', async c => {
+  const user = currentUser(c);
+  const base = `SELECT b.id, b.title, b.subject, b.exam, b.grade, b.language, b.section_count, b.created_at,
+      b.publish_status, b.visibility, b.published_at, b.owner_id, u.name AS owner, u.role AS owner_role,
+      (SELECT COUNT(*) FROM questions q WHERE q.book_id = b.id) AS questions
+     FROM books b JOIN users u ON u.id = b.owner_id`;
+  const rows = user.role === 'student'
+    ? await all(c,
+      base + ` WHERE b.publish_status = 'published' AND b.visibility = 'students'
+        AND b.owner_id IN (
+          SELECT c.owner_id FROM memberships m JOIN classrooms c ON c.id = m.classroom_id
+          WHERE m.user_id = ? AND m.role = 'student')
+        ORDER BY b.published_at DESC LIMIT 60`, user.id)
+    : await all(c,
+      base + ` WHERE b.publish_status = 'published' AND b.visibility = 'teachers' AND b.owner_id <> ?
+        ORDER BY b.published_at DESC LIMIT 60`, user.id);
+  return c.json({ books: rows });
+});
+
+/**
+ * Client-facing caps. The browser reads its import/OCR/generation limits here instead of
+ * keeping a hardcoded copy, so an administrator change applies on the next page load.
+ */
+learning.get('/limits', async c => {
+  const user = currentUser(c);
+  const limits = await clientLimits(c);
+  return c.json({
+    ...limits,
+    students: user.role === 'teacher' ? await studentCapacity(c, user.id) : null,
+  });
+});
+
+/**
+ * Publish / unpublish toggle for the owner (and platform administrators). Publishing an
+ * admin-owned book targets teachers; a teacher's own book targets their students.
+ */
+learning.post('/books/:id/publish', async c => {
+  const user = currentUser(c);
+  const book = await one<BookRow>(c, 'SELECT * FROM books WHERE id = ?', c.req.param('id'));
+  if (!book) fail('Book not found.', 404);
+  if (book.owner_id !== user.id && user.role !== 'admin') {
+    fail('Only the book owner or a platform administrator can publish this book.', 403);
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { published?: boolean; visibility?: string };
+  const published = body.published === undefined ? book.publish_status !== 'published' : Boolean(body.published);
+  const owner = await one<{ role: string }>(c, 'SELECT role FROM users WHERE id = ?', book.owner_id);
+  const defaultAudience = owner?.role === 'admin' ? 'teachers' : 'students';
+  const visibility = ['teachers', 'students'].includes(String(body.visibility))
+    ? String(body.visibility)
+    : book.visibility !== 'private' ? book.visibility : defaultAudience;
+  await exec(c,
+    `UPDATE books SET publish_status = ?, visibility = ?, published_at = ?, published_by = ? WHERE id = ?`,
+    published ? 'published' : 'draft', visibility, published ? nowIso() : book.published_at,
+    published ? user.id : null, book.id);
+  if (book.owner_id !== user.id) {
+    await notify(c, book.owner_id, 'book.publish', (published ? 'Published: ' : 'Unpublished: ') + book.title,
+      'A platform administrator changed the catalogue state of your book.');
+  }
+  await audit(c, user.id, published ? 'book.publish' : 'book.unpublish', 'book', book.id, book.title + ' → ' + visibility);
+  return c.json({ ok: true, published, visibility, publish_status: published ? 'published' : 'draft' });
+});
+
 learning.post('/books', async c => {
   const user = currentUser(c);
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -36,15 +134,25 @@ learning.post('/books', async c => {
   const sections = Array.isArray(body.sections) ? (body.sections as SectionInput[]) : [];
   if (title.length < 2) fail('Give the book a title.', 400);
   if (!sections.length) fail('The document has no readable sections.', 400);
-  if (sections.length > 500) fail('This document is too large to import at once. Split it into volumes.', 413);
+  // Import caps come from platform_settings, not from constants in this file.
+  const settings = await loadPlatformSettings(c);
+  const maxSections = intSetting(settings, 'max_book_sections');
+  const maxSectionChars = intSetting(settings, 'max_section_chars');
+  const maxImportChars = intSetting(settings, 'max_import_chars');
+  if (sections.length > maxSections) fail('This document has ' + sections.length + ' sections; the limit is ' + maxSections + '. Split it into volumes.', 413);
   const cleaned = sections.map((section, index) => ({
     title: text(section.title, 120) || 'Section ' + (index + 1),
     text: String(section.text ?? ''),
     pageNo: Number.isFinite(Number(section.pageNo)) ? Number(section.pageNo) : null,
   }));
   if (cleaned.some(section => !section.text.trim())) fail('Some sections are empty. Re-run the text extraction.', 400);
+  // Reject rather than truncate: silently dropping text is what caused the old
+  // `chunkText()` data-loss bug, and the server must never repeat it.
+  if (cleaned.some(section => section.text.length > maxSectionChars)) {
+    fail('A section is longer than the ' + maxSectionChars + '-character limit. Re-import the file so it can be split safely.', 413);
+  }
   const total = cleaned.reduce((sum, section) => sum + section.text.length, 0);
-  if (total > 12_000_000) fail('This import exceeds the 12 MB extracted-text limit. Split the source.', 413);
+  if (total > maxImportChars) fail('This import exceeds the ' + Math.round(maxImportChars / 1_000_000) + ' MB extracted-text limit. Split the source.', 413);
 
   const bookId = uid('bok');
   await exec(c, 'INSERT INTO books (id, owner_id, material_id, title, subject, exam, grade, language, section_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -63,7 +171,7 @@ learning.post('/books', async c => {
 
 learning.get('/books/:id', async c => {
   const user = currentUser(c);
-  const book = await ownedBook(c, c.req.param('id'), user.id);
+  const book = await readableBook(c, c.req.param('id'), user);
   const sections = await all<{ idx: number; title: string; page_no: number | null; length: number; preview: string }>(c,
     'SELECT idx, title, page_no, LENGTH(text) AS length, SUBSTR(text, 1, 240) AS preview FROM book_sections WHERE book_id = ? ORDER BY idx', book.id);
   return c.json({ book, sections });
@@ -71,7 +179,7 @@ learning.get('/books/:id', async c => {
 
 learning.get('/books/:id/sections/:idx', async c => {
   const user = currentUser(c);
-  const book = await ownedBook(c, c.req.param('id'), user.id);
+  const book = await readableBook(c, c.req.param('id'), user);
   const section = await one<{ idx: number; title: string; text: string; page_no: number | null }>(c,
     'SELECT idx, title, text, page_no FROM book_sections WHERE book_id = ? AND idx = ?', book.id, Number(c.req.param('idx')));
   if (!section) fail('Section not found.', 404);
@@ -182,17 +290,35 @@ learning.post('/questions/generate', async c => {
   const user = currentUser(c);
   if (!['teacher', 'admin'].includes(user.role)) fail('Only teachers can generate questions.', 403);
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-  const book = await ownedBook(c, String(body.bookId ?? ''), user.id);
-  const count = Math.max(3, Math.min(20, Number(body.count) || 8));
+  // Readable published books may be used as grounding (a teacher can generate from the
+  // platform catalogue); the generated questions are owned by the acting teacher.
+  const book = await readableBook(c, String(body.bookId ?? ''), user);
+
+  // Every generation cap is administrator-controlled through platform_settings.
+  const settings = await loadPlatformSettings(c);
+  const minCount = intSetting(settings, 'generation_min_count');
+  const maxCount = Math.max(minCount, intSetting(settings, 'generation_max_count'));
+  const defaultCount = intSetting(settings, 'generation_default_count');
+  const sourceSections = intSetting(settings, 'generation_source_sections');
+  const sourceChars = intSetting(settings, 'generation_source_chars');
+  const maxTokens = intSetting(settings, 'generation_max_tokens');
+  const dedupeCount = intSetting(settings, 'generation_dedupe_prompts');
+  const count = Math.max(minCount, Math.min(maxCount, Number(body.count) || defaultCount));
   const difficulty = ['Easy', 'Medium', 'Hard'].includes(String(body.difficulty)) ? String(body.difficulty) : 'Medium';
   const sections = await all<{ idx: number; title: string; text: string }>(c, 'SELECT idx, title, text FROM book_sections WHERE book_id = ? ORDER BY idx', book.id);
   if (!sections.length) fail('This book has no readable sections.', 422);
+  // Deterministic default: start at the requested section, otherwise the first one. The
+  // previous day-based pseudo-random default made the same click produce different
+  // questions on different days with no explanation.
   const chapterIndex = Number.isInteger(Number(body.chapterIndex)) && Number(body.chapterIndex) >= 0 && Number(body.chapterIndex) < sections.length
-    ? Number(body.chapterIndex) : Math.floor(Date.now() / 86400000) % sections.length;
-  const chosen = [sections[chapterIndex], sections[(chapterIndex + 1) % sections.length], sections[(chapterIndex + 2) % sections.length]]
-    .filter((section, index, list) => section && list.findIndex(item => item?.idx === section.idx) === index);
-  const source = chosen.map(section => 'SOURCE: ' + section.title + '\n' + section.text.slice(0, 5000)).join('\n\n');
-  const previous = await all<{ prompt: string }>(c, 'SELECT prompt FROM questions WHERE book_id = ? ORDER BY created_at DESC LIMIT 60', book.id);
+    ? Number(body.chapterIndex) : 0;
+  const chosen: Array<{ idx: number; title: string; text: string }> = [];
+  for (let offset = 0; offset < sourceSections && chosen.length < sections.length; offset += 1) {
+    const section = sections[(chapterIndex + offset) % sections.length];
+    if (section && !chosen.some(item => item.idx === section.idx)) chosen.push(section);
+  }
+  const source = chosen.map(section => 'SOURCE: ' + section.title + '\n' + section.text.slice(0, sourceChars)).join('\n\n');
+  const previous = await all<{ prompt: string }>(c, 'SELECT prompt FROM questions WHERE book_id = ? ORDER BY created_at DESC LIMIT ?', book.id, dedupeCount);
   try {
     const reply = await generateText(c, user.id, {
       system: 'You create rigorous exam questions grounded strictly in the supplied source. Never invent facts. Exactly four plausible options, one correct answer, a short explanation, a source reference and a skill tag. Return valid JSON only.',
@@ -201,7 +327,7 @@ learning.post('/questions/generate', async c => {
         'Avoid near-duplicates and do not repeat these existing questions: ' + JSON.stringify(previous.map(row => row.prompt.slice(0, 160))) + '. ' +
         'Return {"questions":[{"chapter":"section title","question":"...","options":["A","B","C","D"],"answer":0,"explanation":"...","difficulty":"' + difficulty + '","sourceRef":"section title","skill":"Conceptual"}]}. ' +
         'answer is the zero-based index of the correct option.\n\n' + source,
-      maxTokens: 7000,
+      maxTokens,
       json: true,
     });
     const parsed = parseAiJson<{ questions?: Array<{ chapter?: string; question?: string; options?: string[]; answer?: number; explanation?: string; difficulty?: string; sourceRef?: string; skill?: string }> }>(reply);
@@ -216,7 +342,7 @@ learning.post('/questions/generate', async c => {
       seen.add(key);
       return true;
     }).slice(0, count);
-    if (valid.length < Math.min(3, count)) fail('The AI returned too few valid questions. Try again with another section.', 502);
+    if (valid.length < Math.min(minCount, count)) fail('The AI returned too few valid questions. Try again with another section.', 502);
     const created: Array<Record<string, unknown>> = [];
     for (const q of valid) {
       const id = uid('qst');

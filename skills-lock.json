@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "openmotion": {
+      "source": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\test-openmotion",
+      "sourceType": "local",
+      "computedHash": "ff8b360f83966f15d3251cc62545bc79d7540bff31c7e9b0057acd51641e1bc1"
+    }
+  }
+}

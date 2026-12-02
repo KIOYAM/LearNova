@@ -4,12 +4,54 @@ export type User = { id: string; email: string; name: string; role: Role; status
 
 export type Profile = { grade: string; exam: string; language: string; subjects: string[] };
 
+export type StudentCapacity = {
+  limit: number; override: number | null; used: number; pending: number; remaining: number; source: 'override' | 'default';
+};
+
 export type Bootstrap = {
   user: User;
   profile: Profile | null;
   unreadNotifications: number;
   pendingInvitations: number;
   classroomCount: number;
+  studentCapacity: StudentCapacity | null;
+};
+
+/** Administrator-controlled caps exposed to the browser through GET /api/limits. */
+export type PlatformLimits = {
+  import: { maxSections: number; maxSectionChars: number; maxChars: number };
+  ocr: { batchImages: number; pageScale: number; jpegQuality: number; scanThreshold: number };
+  generation: { min: number; max: number; defaultCount: number; sourceSections: number; sourceChars: number };
+  admin: { pageSize: number; auditPageSize: number };
+  professions: string[];
+  defaultStudentLimit: number;
+  students: StudentCapacity | null;
+};
+
+export type AdminSetting = {
+  key: string; label: string; description: string; kind: 'number' | 'text' | 'boolean' | 'json';
+  min: number | null; max: number | null; value: string; fallback: string;
+};
+
+export type AdminBook = {
+  id: string; title: string; subject: string; grade: string; language: string; section_count: number;
+  created_at: string; publish_status: 'draft' | 'published'; visibility: 'private' | 'teachers' | 'students';
+  published_at: string | null; owner_id: string; owner: string; owner_role: string; questions: number;
+};
+
+/** Teacher-facing review of a single submitted attempt. */
+export type TeacherAttemptDetail = {
+  attempt: {
+    id: string; studentId: string; name: string; email: string; attemptNumber: number; status: string;
+    score: number; maxScore: number; correct: number; wrong: number; unanswered: number; accuracy: number;
+    startedAt: string; submittedAt: string | null;
+  };
+  test: { id: string; title: string; mode: string; passMark: number; phase: string };
+  questions: Array<{
+    id: string; position: number; marks: number; chapter: string; prompt: string; options: string[];
+    correctAnswer: number; explanation: string; difficulty: string; sourceRef: string;
+    chosenAnswer: number | null; isCorrect: boolean | null; marksAwarded: number;
+  }>;
 };
 
 export type ClassroomSummary = {
@@ -41,6 +83,8 @@ export type ClassroomDetail = {
   invitations: Invitation[];
   materials: ClassroomMaterial[];
   tests: ClassroomTest[];
+  /** Live seat usage for the owner; null for students and co-teachers. */
+  studentCapacity: StudentCapacity | null;
 };
 
 export type Folder = { id: string; name: string; parent_id: string | null; created_at: string };
@@ -60,6 +104,11 @@ export type MaterialsResponse = {
 export type Book = {
   id: string; title: string; subject: string; exam: string; grade: string; language: string;
   section_count: number; created_at: string; material_id: string | null; questions?: number; approved?: number;
+  publish_status?: 'draft' | 'published';
+  visibility?: 'private' | 'teachers' | 'students';
+  published_at?: string | null;
+  owner?: string;
+  owner_role?: string;
 };
 
 export type Question = {

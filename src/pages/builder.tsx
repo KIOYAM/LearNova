@@ -3,10 +3,10 @@ import { ArrowLeft, CheckCircle2, ClipboardList, Eye, FileText, Lock, Plus, Send
 import { api, errorMessage } from '../lib/api';
 import { useAsync } from '../lib/hooks';
 import { useRouter } from '../lib/router';
-import type { Book, BuilderQuestion, BuilderTest, Question } from '../lib/types';
+import type { Book, BuilderQuestion, BuilderTest, Question, TeacherAttemptDetail } from '../lib/types';
 import {
   Badge, Button, Card, CardHead, Empty, Field, Input, Modal, Select, Spinner, Stat, Tabs, Textarea,
-  cx, formatDate, phaseTone, useToast,
+  cx, formatDate, phaseTone, plural, useToast,
 } from '../ui';
 
 function toLocalInput(value: string | null): string {
@@ -41,6 +41,12 @@ export default function BuilderPage({ id }: { id: string }) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [preview, setPreview] = useState(false);
   const [previewData, setPreviewData] = useState<{ questions: Array<{ id: string; prompt: string; options: string[]; answer: number; explanation: string }> } | null>(null);
+  // Per-student drill-down: ownership-gated server endpoint, loaded on demand.
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const review = useAsync(
+    () => (reviewId ? api.get<TeacherAttemptDetail>('/api/tests/' + id + '/attempts/' + reviewId) : Promise.resolve(null)),
+    [reviewId, id],
+  );
   const [form, setForm] = useState({
     title: '', description: '', mode: 'test' as 'test' | 'learning',
     startAt: '', endAt: '', durationMinutes: 30, attemptLimit: 1, passMark: 40,
@@ -160,7 +166,10 @@ export default function BuilderPage({ id }: { id: string }) {
             <Badge tone={phaseTone(test.phase)}>{test.phase}</Badge>
             <Badge tone={test.mode === 'learning' ? 'brand' : 'warn'}>{test.mode === 'learning' ? 'Learning mode' : 'Demo/Test mode'}</Badge>
           </div>
-          <p className="mt-1 text-sm text-ink-500">{builder.data?.classroom?.name} · {questions.length} questions · {marks} marks · {builder.data?.attempts.filter(attempt => attempt.status === 'submitted').length ?? 0} submissions</p>
+          <p className="mt-1 text-sm text-ink-500">
+            {builder.data?.classroom?.name} · {plural(questions.length, 'question')} · {plural(marks, 'mark')} ·{' '}
+            {plural(builder.data?.attempts.filter(attempt => attempt.status === 'submitted').length ?? 0, 'submission')}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={openPreview} disabled={!questions.length}><Eye className="h-4 w-4" aria-hidden /> Preview</Button>
@@ -289,11 +298,11 @@ export default function BuilderPage({ id }: { id: string }) {
               <Card>
                 <CardHead title="Student results" subtitle="Calculated from saved server-side grades" />
                 <div className="overflow-x-auto">
-                  <table className="table-base min-w-[560px]">
-                    <thead><tr><th>Student</th><th>Score</th><th>Correct</th><th>Wrong</th><th>Unanswered</th><th>Accuracy</th><th>Submitted</th></tr></thead>
+                  <table className="table-base min-w-[680px]">
+                    <thead><tr><th>Student</th><th>Score</th><th>Correct</th><th>Wrong</th><th>Unanswered</th><th>Accuracy</th><th>Submitted</th><th className="text-right">Review</th></tr></thead>
                     <tbody>
                       {results.data.attempts.length === 0 ? (
-                        <tr><td colSpan={7} className="text-center text-sm text-ink-400">No attempts yet.</td></tr>
+                        <tr><td colSpan={8} className="text-center text-sm text-ink-400">No attempts yet.</td></tr>
                       ) : results.data.attempts.map(attempt => (
                         <tr key={attempt.id}>
                           <td><p className="font-medium">{attempt.name}</p><p className="text-xs text-ink-400">{attempt.email}</p></td>
@@ -303,6 +312,9 @@ export default function BuilderPage({ id }: { id: string }) {
                           <td className="text-ink-400">{attempt.unanswered_count}</td>
                           <td>{attempt.accuracy}%</td>
                           <td className="text-xs text-ink-400">{attempt.submitted_at ? formatDate(attempt.submitted_at) : 'In progress'}</td>
+                          <td className="text-right">
+                            <Button size="sm" onClick={() => setReviewId(attempt.id)}><Eye className="h-3.5 w-3.5" aria-hidden /> Review</Button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -351,6 +363,62 @@ export default function BuilderPage({ id }: { id: string }) {
           )}
         </div>
       )}
+
+      {/* Per-student review: chosen options, correct answers and explanations. */}
+      <Modal open={Boolean(reviewId)} onClose={() => setReviewId(null)} wide
+        title={review.data ? 'Review · ' + review.data.attempt.name : 'Attempt review'}
+        footer={<Button onClick={() => setReviewId(null)}>Close</Button>}>
+        {review.loading && !review.data ? <Spinner /> : !review.data ? (
+          <p className="text-sm text-bad">{review.error || 'This attempt could not be loaded.'}</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Score</p><p className="text-[15px] font-extrabold">{review.data.attempt.score}/{review.data.attempt.maxScore}</p></div>
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Accuracy</p><p className="text-[15px] font-extrabold">{review.data.attempt.accuracy}%</p></div>
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Correct</p><p className="text-[15px] font-extrabold text-good">{review.data.attempt.correct}</p></div>
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Unanswered</p><p className="text-[15px] font-extrabold text-ink-400">{review.data.attempt.unanswered}</p></div>
+            </div>
+            <p className="text-[12px] text-ink-400">
+              {review.data.attempt.email} · attempt {review.data.attempt.attemptNumber} · {review.data.attempt.submittedAt ? formatDate(review.data.attempt.submittedAt) : 'not submitted'}
+            </p>
+            <ul className="space-y-3">
+              {review.data.questions.map(question => (
+                <li key={question.id} className="rounded-xl border border-ink/10 p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="min-w-0 flex-1 text-sm font-semibold">{question.position}. {question.prompt}</p>
+                    <Badge tone={question.isCorrect === null ? 'neutral' : question.isCorrect ? 'good' : 'bad'}>
+                      {question.isCorrect === null ? 'unanswered' : question.isCorrect ? 'correct' : 'wrong'}
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-ink-400">{question.chapter} · {question.difficulty} · {question.marks} mark{question.marks === 1 ? '' : 's'}</p>
+                  <ul className="mt-2 space-y-1">
+                    {question.options.map((option, optionIndex) => {
+                      const isCorrect = optionIndex === question.correctAnswer;
+                      const isChosen = optionIndex === question.chosenAnswer;
+                      return (
+                        <li key={optionIndex} className={cx(
+                          'flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px]',
+                          isCorrect ? 'border-good/40 bg-good-soft/60' : isChosen ? 'border-bad/40 bg-bad-soft/50' : 'border-ink/10',
+                        )}>
+                          <span className="font-bold text-ink-400">{String.fromCharCode(65 + optionIndex)}</span>
+                          <span className="flex-1">{option}</span>
+                          {isChosen && <Badge tone={isCorrect ? 'good' : 'bad'}>chosen</Badge>}
+                          {isCorrect && !isChosen && <Badge tone="good">correct</Badge>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {question.explanation && (
+                    <p className="mt-2 rounded-lg bg-paper px-2.5 py-1.5 text-[12px] text-ink-500">
+                      <span className="font-bold text-ink">Why: </span>{question.explanation}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={picker} onClose={() => setPicker(false)} title="Add approved questions" wide
         footer={<><Button onClick={() => setPicker(false)}>Cancel</Button><Button variant="primary" loading={busy} onClick={addQuestions} disabled={!chosen.length}>Add {chosen.length || ''} question{chosen.length === 1 ? '' : 's'}</Button></>}>

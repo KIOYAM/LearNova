@@ -4,6 +4,7 @@ import {
   notify, nowIso, one, requireRole, setSessionCookie, text, uid, validEmail, verifyPassword,
   type AppEnv, type ClassroomRow, type Role, type SessionUser,
 } from '../lib';
+import { assertStudentCapacity, listSetting, loadPlatformSettings, studentCapacity } from '../settings';
 
 const auth = new Hono<AppEnv>();
 
@@ -41,31 +42,57 @@ async function sessionPayload(c: Parameters<typeof one>[0], user: SessionUser, s
   return { token: sessionId, user, profile: profile ?? null };
 }
 
+/**
+ * Public list of administrator-managed teacher professions.
+ * The onboarding form reads this instead of hardcoding categories in the bundle.
+ */
+auth.get('/auth/professions', async c => {
+  const settings = await loadPlatformSettings(c);
+  return c.json({ professions: listSetting(settings, 'teacher_professions') });
+});
+
 auth.post('/auth/register', async c => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const name = text(body.name, 80);
   const email = normalizeEmail(body.email);
   const password = String(body.password ?? '');
   const requestedRole = String(body.role ?? 'student');
+  // `portal` is the entrance the account is created from (student | teacher). It must
+  // agree with the role so a teacher can never be created from the student entrance.
+  const portal = body.portal === undefined || body.portal === null ? null : String(body.portal);
   if (name.length < 2) fail('Enter your full name.', 400);
   if (!validEmail(email)) fail('Enter a valid email address.', 400);
   if (password.length < 8) fail('Choose a password with at least 8 characters.', 400);
   if (!['student', 'teacher'].includes(requestedRole)) fail('Choose the student or teacher role.', 400);
+  if (portal && portal !== requestedRole) fail('Use the ' + (requestedRole === 'teacher' ? 'educator' : 'student') + ' entrance to create this account.', 400);
 
   const existing = await one(c, 'SELECT id FROM users WHERE email = ?', email);
   if (existing) fail('An account already exists for this email. Sign in instead.', 409);
 
+  // Teacher onboarding captures a profession from the administrator-managed list plus
+  // an optional organisation. Students keep both empty.
+  let profession = '';
+  let organization = '';
+  if (requestedRole === 'teacher') {
+    profession = text(body.profession, 80);
+    organization = text(body.organization, 120);
+    const professions = listSetting(await loadPlatformSettings(c), 'teacher_professions');
+    if (!profession) fail('Choose your profession.', 400);
+    if (professions.length && !professions.includes(profession)) fail('Choose a profession from the list.', 400);
+  }
+
   const isFirstUser = (await userCount(c)) === 0;
   const role: Role = isFirstUser ? 'admin' : (requestedRole as Role);
   const id = uid('usr');
-  await exec(c, 'INSERT INTO users (id, email, name, role, status, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    id, email, name, role, 'active', await hashPassword(password), nowIso());
+  await exec(c, 'INSERT INTO users (id, email, name, role, status, password_hash, created_at, profession, organization) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    id, email, name, role, 'active', await hashPassword(password), nowIso(), profession, organization);
   await exec(c, 'INSERT INTO profiles (user_id, grade, exam, language, subjects, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
     id, text(body.grade, 40), 'Personal learning', 'English', '[]', nowIso());
   const session = await createSession(c, id);
   setSessionCookie(c, session.id);
   await audit(c, id, 'user.register', 'user', id, role);
   const user: SessionUser = { id, email, name, role, status: 'active' };
+  await exec(c, 'UPDATE users SET last_login_at = ? WHERE id = ?', nowIso(), id);
   return c.json(await sessionPayload(c, user, session.id), 201);
 });
 
@@ -73,15 +100,29 @@ auth.post('/auth/login', async c => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const email = normalizeEmail(body.email);
   const password = String(body.password ?? '');
+  const portal = body.portal === undefined || body.portal === null ? null : String(body.portal);
   if (!email || !password) fail('Enter your email and password.', 400);
+  if (portal && !['student', 'teacher', 'admin'].includes(portal)) fail('Choose a valid sign-in entrance.', 400);
   const row = await one<{ id: string; email: string; name: string; role: Role; status: 'active' | 'suspended'; password_hash: string }>(
     c, 'SELECT id, email, name, role, status, password_hash FROM users WHERE email = ?', email,
   );
+  // Credentials are checked before the entrance so a wrong-entrance message never
+  // leaks whether an email exists.
   if (!row || !(await verifyPassword(password, row.password_hash))) fail('Email or password is incorrect.', 401);
   if (row.status !== 'active') fail('This account has been suspended. Contact your platform administrator.', 403);
+  if (portal && row.role !== portal) {
+    fail(
+      portal === 'admin'
+        ? 'This account is not a platform administrator. Use the student or educator entrance.'
+        : 'This email is registered as ' + (row.role === 'admin' ? 'a platform administrator' : 'a ' + row.role) +
+          '. Use the ' + (row.role === 'admin' ? 'platform administrator' : row.role) + ' entrance to sign in.',
+      403,
+    );
+  }
   const session = await createSession(c, row.id);
   setSessionCookie(c, session.id);
-  await audit(c, row.id, 'user.login', 'user', row.id);
+  await exec(c, 'UPDATE users SET last_login_at = ? WHERE id = ?', nowIso(), row.id);
+  await audit(c, row.id, 'user.login', 'user', row.id, portal ?? 'any');
   return c.json(await sessionPayload(c, { id: row.id, email: row.email, name: row.name, role: row.role, status: row.status }, session.id));
 });
 
@@ -121,6 +162,9 @@ auth.get('/bootstrap', async c => {
     unreadNotifications: Number(unread?.n ?? 0),
     pendingInvitations: Number(invites?.n ?? 0),
     classroomCount: Number(classrooms?.n ?? 0),
+    // Teachers get their live licence numbers with the shell so the classroom UI can
+    // show "3 of 10 seats used" without another round trip.
+    studentCapacity: user.role === 'teacher' ? await studentCapacity(c, user.id) : null,
   });
 });
 
@@ -193,12 +237,20 @@ auth.post('/invitations/accept', async c => {
     await exec(c, 'UPDATE invitations SET status = ?, accepted_at = ? WHERE id = ?', 'accepted', nowIso(), row.id);
     return c.json({ ok: true, classroomId: row.classroom_id, alreadyMember: true });
   }
+  const classroom = await one<ClassroomRow>(c, 'SELECT * FROM classrooms WHERE id = ?', row.classroom_id);
+  if (!classroom) fail('The classroom for this invitation no longer exists.', 404);
+  // Seat check: a student who already belongs to one of this teacher's classrooms does
+  // not consume a second seat, so only brand-new students are measured against the cap.
+  const alreadySeated = await one<{ n: number }>(c,
+    `SELECT COUNT(*) AS n FROM memberships m JOIN classrooms owned ON owned.id = m.classroom_id
+     WHERE owned.owner_id = ? AND m.user_id = ? AND m.role = 'student'`, classroom.owner_id, user.id);
+  if (!Number(alreadySeated?.n ?? 0)) await assertStudentCapacity(c, classroom.owner_id);
+
   await exec(c, 'INSERT INTO memberships (id, classroom_id, user_id, role, room_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
     uid('mem'), row.classroom_id, user.id, 'student', row.room_id, nowIso());
   await exec(c, 'UPDATE invitations SET status = ?, accepted_at = ? WHERE id = ?', 'accepted', nowIso(), row.id);
-  const classroom = await one<ClassroomRow>(c, 'SELECT * FROM classrooms WHERE id = ?', row.classroom_id);
-  await notify(c, row.invited_by, 'invitation.accepted', user.name + ' joined ' + (classroom?.name ?? 'your classroom'), 'The invitation has been accepted.');
-  await notify(c, user.id, 'invitation.accepted', 'You joined ' + (classroom?.name ?? 'a classroom'), 'Shared materials and assessments are now available.');
+  await notify(c, row.invited_by, 'invitation.accepted', user.name + ' joined ' + classroom.name, 'The invitation has been accepted.');
+  await notify(c, user.id, 'invitation.accepted', 'You joined ' + classroom.name, 'Shared materials and assessments are now available.');
   await audit(c, user.id, 'invitation.accept', 'classroom', row.classroom_id, user.email);
   return c.json({ ok: true, classroomId: row.classroom_id });
 });

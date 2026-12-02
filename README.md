@@ -138,10 +138,15 @@ Authoring steps (import/OCR, AI question generation, builder, sharing) stay on t
 
 ## Deployment status
 
-Nothing has been deployed from this workspace. The AppDeploy project `learnova-j9i1rn` cannot receive
-new deployments on the current account (`FREE_DEPLOYMENT_WINDOW_EXPIRED`, deployment
-`deploy_app_allowed: false`), and this continuation targets the free Cloudflare Workers/D1/R2 tier.
-Nothing fabricated has been published in its place — see `docs/DEPLOYMENT.md` for the exact steps once
-a free host is authorised.
+Live on Freebuff Sites (Cloudflare Workers + D1 + R2, bindings `DB` and `FILES`):
+
+- Production — <https://learnova-mqlxqa.freebuff.site>
+- Preview — <https://learnova-mqlxqa-preview.freebuff.site>
+
+Both environments are published and serving the build in `dist/`. The AppDeploy project `learnova-j9i1rn`
+remains unavailable on the current account (`FREE_DEPLOYMENT_WINDOW_EXPIRED`, `deploy_app_allowed: false`),
+so it is not used. Deployed sites start empty: the first registered account becomes the platform
+administrator, and the demo accounts below only exist where `npm run seed` has been run against that
+database. See `docs/DEPLOYMENT.md` for the deployment and verification steps.
 #   L e a r N o v a  
  

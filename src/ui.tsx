@@ -8,6 +8,15 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
+/**
+ * Count + noun with a correct singular form, e.g. `plural(1, 'submission')` → "1 submission".
+ * The dashboard and builder previously rendered "1 submissions" / "1 students" because the
+ * noun was hardcoded in the plural.
+ */
+export function plural(count: number, noun: string): string {
+  return count + ' ' + noun + (count === 1 ? '' : 's');
+}
+
 /* ------------------------------- toasts ------------------------------- */
 
 type Toast = { id: number; message: string; tone: 'info' | 'success' | 'error' };

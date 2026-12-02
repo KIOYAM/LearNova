@@ -252,6 +252,59 @@ tests.get('/tests/:id/results', async c => {
   });
 });
 
+/**
+ * Teacher drill-down for one submitted attempt.
+ *
+ * Ownership-gated by `ownedTest`, so only the assessment's author can read another
+ * person's answers. Returns the chosen option, the correct option and the explanation
+ * for every question, which is what the Results tab needs to review a student.
+ */
+tests.get('/tests/:id/attempts/:attemptId', async c => {
+  const user = currentUser(c);
+  const test = await ownedTest(c, c.req.param('id'), user.id);
+  const attempt = await one<{
+    id: string; student_id: string; name: string; email: string; attempt_number: number; status: string;
+    score: number; max_score: number; correct_count: number; wrong_count: number; unanswered_count: number;
+    accuracy: number; started_at: string; submitted_at: string | null;
+  }>(c,
+    `SELECT a.id, a.student_id, u.name, u.email, a.attempt_number, a.status, a.score, a.max_score,
+      a.correct_count, a.wrong_count, a.unanswered_count, a.accuracy, a.started_at, a.submitted_at
+     FROM attempts a JOIN users u ON u.id = a.student_id
+     WHERE a.id = ? AND a.test_id = ?`, c.req.param('attemptId'), test.id);
+  if (!attempt) fail('Attempt not found for this assessment.', 404);
+
+  const questions = await all<QuestionRow & { position: number; marks: number }>(c,
+    `SELECT q.*, tq.position, tq.marks FROM test_questions tq JOIN questions q ON q.id = tq.question_id
+     WHERE tq.test_id = ? ORDER BY tq.position`, test.id);
+  const answers = await all<{ question_id: string; choice: string | null; is_correct: number; marks_awarded: number }>(c,
+    'SELECT question_id, choice, is_correct, marks_awarded FROM attempt_answers WHERE attempt_id = ?', attempt.id);
+  const byQuestion = new Map(answers.map(row => [row.question_id, row]));
+
+  return c.json({
+    attempt: {
+      id: attempt.id, studentId: attempt.student_id, name: attempt.name, email: attempt.email,
+      attemptNumber: Number(attempt.attempt_number), status: attempt.status, score: Number(attempt.score),
+      maxScore: Number(attempt.max_score), correct: Number(attempt.correct_count), wrong: Number(attempt.wrong_count),
+      unanswered: Number(attempt.unanswered_count), accuracy: Number(attempt.accuracy),
+      startedAt: attempt.started_at, submittedAt: attempt.submitted_at,
+    },
+    test: { id: test.id, title: test.title, mode: test.mode, passMark: test.pass_mark, phase: phaseLabel(test) },
+    questions: questions.map((question, index) => {
+      const answer = byQuestion.get(question.id);
+      const chosen = answer && answer.choice !== null && answer.choice !== '' ? Number(answer.choice) : null;
+      return {
+        id: question.id, position: index + 1, marks: Number(question.marks),
+        chapter: question.chapter, prompt: question.prompt, options: optionsOf(question),
+        correctAnswer: Number(question.answer), explanation: question.explanation,
+        difficulty: question.difficulty, sourceRef: question.source_ref,
+        chosenAnswer: Number.isInteger(chosen) ? chosen : null,
+        isCorrect: chosen === null ? null : chosen === Number(question.answer),
+        marksAwarded: Number(answer?.marks_awarded ?? 0),
+      };
+    }),
+  });
+});
+
 /* --------------------------- student engine --------------------------- */
 
 tests.get('/student/assessments', async c => {

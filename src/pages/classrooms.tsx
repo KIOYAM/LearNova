@@ -297,7 +297,17 @@ export function ClassroomPage({ id }: { id: string }) {
         <div className="space-y-4">
           {canManage && (
             <Card>
-              <CardHead title="Invite a student" subtitle="Invitations expire after 7 days and only work for the invited email" />
+              <CardHead title="Invite a student"
+                subtitle={data.studentCapacity
+                  ? data.studentCapacity.used + ' of ' + data.studentCapacity.limit + ' student seats used'
+                    + (data.studentCapacity.pending ? ' · ' + data.studentCapacity.pending + ' pending' : '')
+                    + ' · invitations expire after 7 days'
+                  : 'Invitations expire after 7 days and only work for the invited email'} />
+              {data.studentCapacity && data.studentCapacity.remaining <= 0 && (
+                <p className="mx-4 mt-3 rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent sm:mx-5">
+                  All student seats are in use. Remove a student or ask the platform administrator to raise your limit.
+                </p>
+              )}
               <div className="grid gap-3 p-4 sm:grid-cols-[1fr_180px_auto] sm:p-5">
                 <Field label="Student email" htmlFor="invite-email"><Input id="invite-email" type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} placeholder="student@school.edu" /></Field>
                 <Field label="Room (optional)" htmlFor="invite-room">
@@ -306,7 +316,7 @@ export function ClassroomPage({ id }: { id: string }) {
                     {data.rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
                   </Select>
                 </Field>
-                <div className="flex items-end"><Button variant="primary" loading={busy} disabled={!inviteEmail.trim()} onClick={invite}><UserPlus className="h-4 w-4" aria-hidden /> Create invite</Button></div>
+                <div className="flex items-end"><Button variant="primary" loading={busy} disabled={!inviteEmail.trim() || (data.studentCapacity?.remaining ?? 1) <= 0} onClick={invite}><UserPlus className="h-4 w-4" aria-hidden /> Create invite</Button></div>
               </div>
               {inviteLink && (
                 <div className="mx-4 mb-4 rounded-lg border border-good/25 bg-good-soft px-3 py-2 text-sm text-good sm:mx-5">

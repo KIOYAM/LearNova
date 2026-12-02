@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, Check, FileText, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 import { extractSections, type Section } from '../lib/extract';
 import { useAsync } from '../lib/hooks';
 import { useUser } from '../lib/user';
-import type { Book, Question } from '../lib/types';
+import type { Book, PlatformLimits, Question } from '../lib/types';
 import {
   Badge, Button, Card, CardHead, Empty, Field, Input, Modal, ProgressBar, Select, Spinner, Textarea,
   cx, formatDate, useToast,
@@ -23,6 +23,9 @@ export default function LibraryPage() {
   const user = useUser();
   const { notify } = useToast();
   const books = useAsync(() => api.get<{ books: Book[] }>('/api/books'), []);
+  // Published catalogue (platform books for teachers) and the administrator-managed caps.
+  const catalog = useAsync(() => api.get<{ books: Book[] }>('/api/books/catalog'), []);
+  const limits = useAsync(() => api.get<PlatformLimits>('/api/limits'), []);
   const [selected, setSelected] = useState<Book | null>(null);
   const detail = useAsync(
     () => selected ? api.get<{ book: Book; sections: Array<{ idx: number; title: string; page_no: number | null; length: number; preview: string }> }>('/api/books/' + selected.id) : Promise.resolve(null),
@@ -42,6 +45,11 @@ export default function LibraryPage() {
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [genCount, setGenCount] = useState(8);
+
+  // Preselect the administrator-configured batch size once the limits arrive.
+  useEffect(() => {
+    if (limits.data) setGenCount(limits.data.generation.defaultCount);
+  }, [limits.data]);
   const [genDifficulty, setGenDifficulty] = useState('Medium');
   const [genChapter, setGenChapter] = useState(0);
   const [editing, setEditing] = useState<QuestionDraft | null>(null);
@@ -57,7 +65,16 @@ export default function LibraryPage() {
     setSections([]);
     setProgress(4);
     try {
-      const extracted = await extractSections(next, (message, percent) => { setProgressNote(message); setProgress(percent); });
+      // Extraction caps travel with the request so the browser never keeps its own copy.
+      const caps = limits.data ? {
+        maxSections: limits.data.import.maxSections,
+        maxSectionChars: limits.data.import.maxSectionChars,
+        ocrBatchImages: limits.data.ocr.batchImages,
+        ocrPageScale: limits.data.ocr.pageScale,
+        ocrJpegQuality: limits.data.ocr.jpegQuality,
+        ocrScanThreshold: limits.data.ocr.scanThreshold,
+      } : undefined;
+      const extracted = await extractSections(next, (message, percent) => { setProgressNote(message); setProgress(percent); }, caps);
       setSections(extracted);
       setMeta(old => ({ ...old, title: old.title || next.name.replace(/\.[^.]+$/, '') }));
       setProgressNote(extracted.length + ' sections ready to import.');
@@ -100,6 +117,28 @@ export default function LibraryPage() {
       notify(errorMessage(err), 'error');
     } finally {
       setGenerating(false);
+    }
+  }
+
+  /**
+   * Publish / unpublish this book. Students only ever see books published to the
+   * `students` audience, and teachers see admin books published to `teachers`.
+   */
+  async function togglePublish(book: Book, published: boolean, visibility?: string) {
+    try {
+      const result = await api.post<{ published: boolean; visibility: 'teachers' | 'students' }>('/api/books/' + book.id + '/publish', {
+        published,
+        visibility: visibility ?? book.visibility,
+      });
+      notify(result.published ? 'Published to ' + result.visibility + '.' : 'Book unpublished.', 'success');
+      // Keep the open detail panel in sync with the saved state.
+      setSelected(current => current && current.id === book.id
+        ? { ...current, publish_status: result.published ? 'published' : 'draft', visibility: result.visibility }
+        : current);
+      await books.reload();
+      await catalog.reload();
+    } catch (err) {
+      notify(errorMessage(err), 'error');
     }
   }
 
@@ -168,8 +207,24 @@ export default function LibraryPage() {
                 className={cx('mb-1 w-full rounded-lg border p-2.5 text-left transition', selected?.id === book.id ? 'border-brand bg-brand-soft' : 'border-transparent hover:border-ink/15 hover:bg-paper')}>
                 <p className="truncate text-sm font-semibold">{book.title}</p>
                 <p className="text-[11px] text-ink-400">{book.section_count} sections · {book.questions ?? 0} questions{book.approved ? ' · ' + book.approved + ' approved' : ''}</p>
+                {book.publish_status === 'published' && (
+                  <Badge tone="good" className="mt-1">Published to {book.visibility}</Badge>
+                )}
               </button>
             ))}
+
+            {(catalog.data?.books.length ?? 0) > 0 && (
+              <div className="mt-2 border-t border-ink/[0.06] pt-2">
+                <p className="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-ink-400">Published catalogue</p>
+                {catalog.data!.books.map(book => (
+                  <button key={book.id} onClick={() => { setSelected(book); setGenChapter(0); }}
+                    className={cx('mb-1 w-full rounded-lg border p-2.5 text-left transition', selected?.id === book.id ? 'border-brand bg-brand-soft' : 'border-transparent hover:border-ink/15 hover:bg-paper')}>
+                    <p className="truncate text-sm font-semibold">{book.title}</p>
+                    <p className="truncate text-[11px] text-ink-400">{book.owner ?? 'Learnova'} · {book.section_count} sections</p>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </Card>
 
@@ -179,10 +234,29 @@ export default function LibraryPage() {
           ) : (
             <>
               <Card>
-                <CardHead title={selected.title} subtitle={selected.subject + ' · ' + selected.section_count + ' sections · imported ' + formatDate(selected.created_at, false)}
-                  action={<Button size="sm" variant="primary" loading={generating} onClick={generate}><Sparkles className="h-3.5 w-3.5" aria-hidden /> Generate questions</Button>} />
+                <CardHead title={selected.title}
+                  subtitle={selected.subject + ' · ' + selected.section_count + ' sections · imported ' + formatDate(selected.created_at, false) + (selected.publish_status === 'published' ? ' · published to ' + selected.visibility : ' · unpublished')}
+                  action={<div className="flex flex-wrap items-center gap-1.5">
+                    {selected.owner && selected.owner !== user.name && (
+                      <span className="text-[11px] font-semibold text-ink-400">by {selected.owner}</span>
+                    )}
+                    <Select aria-label="Publish audience" value={selected.visibility ?? 'students'} className="h-8 w-auto py-1 text-xs"
+                      onChange={event => void togglePublish(selected, true, event.target.value)}>
+                      <option value="students">Students</option>
+                      <option value="teachers">Teachers</option>
+                    </Select>
+                    <Button size="sm" variant={selected.publish_status === 'published' ? 'danger' : 'primary'}
+                      onClick={() => void togglePublish(selected, selected.publish_status !== 'published')}>
+                      {selected.publish_status === 'published'
+                        ? <><X className="h-3.5 w-3.5" aria-hidden /> Unpublish</>
+                        : <><Check className="h-3.5 w-3.5" aria-hidden /> Publish</>}
+                    </Button>
+                    <Button size="sm" variant="primary" loading={generating} onClick={generate}><Sparkles className="h-3.5 w-3.5" aria-hidden /> Generate</Button>
+                  </div>} />
                 <div className="grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
-                  <Field label="Questions to generate" htmlFor="gen-count"><Input id="gen-count" type="number" min={3} max={20} value={genCount} onChange={event => setGenCount(Number(event.target.value))} /></Field>
+                  <Field label="Questions to generate" htmlFor="gen-count" hint="Range set by the platform administrator.">
+                    <Input id="gen-count" type="number" min={limits.data?.generation.min ?? 3} max={limits.data?.generation.max ?? 20} value={genCount} onChange={event => setGenCount(Number(event.target.value))} />
+                  </Field>
                   <Field label="Difficulty" htmlFor="gen-diff">
                     <Select id="gen-diff" value={genDifficulty} onChange={event => setGenDifficulty(event.target.value)}>
                       {['Easy', 'Medium', 'Hard'].map(level => <option key={level}>{level}</option>)}
