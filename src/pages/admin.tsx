@@ -5,7 +5,7 @@ import {
 import { api, errorMessage } from '../lib/api';
 import { useAsync } from '../lib/hooks';
 import type { AdminBook, AdminSetting } from '../lib/types';
-import { Badge, Button, Card, CardHead, Empty, Input, Modal, Select, Spinner, Tabs, Stat, formatDate, relative, useToast } from '../ui';
+import { Badge, Button, Card, CardHead, Empty, Input, Modal, Select, Spinner, Tabs, Stat, formatDate, plural, relative, useToast } from '../ui';
 
 type AdminUser = {
   id: string; email: string; name: string; role: string; status: string; created_at: string;
@@ -179,9 +179,9 @@ export default function AdminPage() {
       {data && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Total accounts" value={data.users.total} note={data.users.suspended + ' suspended'} icon={<Users className="h-4 w-4" />} />
-          <Stat label="Teachers" value={data.users.teachers} note={data.users.admins + ' platform admins'} icon={<ShieldCheck className="h-4 w-4" />} />
-          <Stat label="Students" value={data.users.students} note={data.classrooms + ' classrooms'} icon={<Users className="h-4 w-4" />} />
-          <Stat label="Live sessions" value={data.activeSessions} note={data.submissions + ' submissions'} icon={<Activity className="h-4 w-4" />} />
+          <Stat label="Teachers" value={data.users.teachers} note={plural(data.users.admins, 'platform admin')} icon={<ShieldCheck className="h-4 w-4" />} />
+          <Stat label="Students" value={data.users.students} note={plural(data.classrooms, 'classroom')} icon={<Users className="h-4 w-4" />} />
+          <Stat label="Live sessions" value={data.activeSessions} note={plural(data.submissions, 'submission')} icon={<Activity className="h-4 w-4" />} />
         </div>
       )}
 
@@ -224,7 +224,7 @@ export default function AdminPage() {
                       <button onClick={() => setDetailId(user.id)} className="text-left font-medium text-ink hover:text-brand">{user.name}</button>
                       <p className="text-xs text-ink-400">{user.email}</p>
                       <p className="text-[11px] text-ink-400">
-                        {user.profession ? user.profession + ' · ' : ''}{user.classrooms} classrooms · {user.attempts} submissions
+                        {user.profession ? user.profession + ' · ' : ''}{plural(user.classrooms, 'classroom')} · {plural(user.attempts, 'submission')}
                         {user.active_sessions > 0 ? ' · ' + user.active_sessions + ' live' : ''}
                       </p>
                     </td>
