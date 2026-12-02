@@ -5,7 +5,7 @@ import {
 import { api, errorMessage } from '../lib/api';
 import { useAsync } from '../lib/hooks';
 import type { AdminBook, AdminSetting } from '../lib/types';
-import { Badge, Button, Card, CardHead, Empty, Input, Modal, Select, Spinner, Tabs, Stat, formatDate, plural, relative, useToast } from '../ui';
+import { Badge, Button, Card, CardHead, Empty, Input, Modal, Select, Spinner, Tabs, Stat, TableScrollHint, formatDate, plural, relative, useToast } from '../ui';
 
 type AdminUser = {
   id: string; email: string; name: string; role: string; status: string; created_at: string;
@@ -214,6 +214,7 @@ export default function AdminPage() {
                 <option value="suspended">Suspended</option>
               </Select>
             </div>} />
+          <TableScrollHint />
           <div className="overflow-x-auto">
             <table className="table-base min-w-[860px]">
               <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Student seats</th><th>Last sign-in</th><th className="text-right">Actions</th></tr></thead>
@@ -300,8 +301,10 @@ export default function AdminPage() {
           {books.loading && !books.data ? <Spinner /> : (books.data?.books.length ?? 0) === 0 ? (
             <div className="p-4"><Empty icon={<Library className="h-7 w-7" />} title="No books here yet" hint="Books appear once an administrator or teacher imports one." /></div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="table-base min-w-[820px]">
+            <>
+              <TableScrollHint />
+              <div className="overflow-x-auto">
+                <table className="table-base min-w-[820px]">
                 <thead><tr><th>Book</th><th>Owner</th><th>Sections</th><th>Questions</th><th>Audience</th><th>State</th><th className="text-right">Actions</th></tr></thead>
                 <tbody>
                   {books.data!.books.map(book => (
@@ -331,8 +334,9 @@ export default function AdminPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+                </table>
+              </div>
+            </>
           )}
           {books.data && <Pager page={books.data.page} pages={books.data.pages} onPage={setBookPage} />}
         </Card>

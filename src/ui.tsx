@@ -17,6 +17,20 @@ export function plural(count: number, noun: string): string {
   return count + ' ' + noun + (count === 1 ? '' : 's');
 }
 
+/**
+ * Wide data tables keep a `min-w-[…]` and scroll inside their own container, which is
+ * invisible on a phone: the row simply looks cut off. This caption is rendered only below
+ * the `sm` breakpoint (640px), where every table in the app is wider than the viewport, so
+ * it needs no JavaScript measurement to stay accurate.
+ */
+export function TableScrollHint({ label = 'Swipe the table sideways to see every column.' }: { label?: string }) {
+  return (
+    <p className="px-4 pt-3 text-[11px] font-medium text-ink-400 sm:hidden">
+      <span aria-hidden="true">↔</span> {label}
+    </p>
+  );
+}
+
 /* ------------------------------- toasts ------------------------------- */
 
 type Toast = { id: number; message: string; tone: 'info' | 'success' | 'error' };

@@ -9,7 +9,7 @@ import { useUser } from '../lib/user';
 import type { ClassroomDetail, ClassroomSummary, ClassroomTest, Invitation, Member, Room } from '../lib/types';
 import {
   Badge, Button, Card, CardHead, Empty, Field, Input, Modal, ProgressBar, Select, Spinner, Stat, Tabs, Textarea,
-  formatBytes, formatDate, phaseTone, useToast,
+  TableScrollHint, formatBytes, formatDate, phaseTone, useToast,
 } from '../ui';
 
 export default function ClassroomsPage() {
@@ -332,6 +332,7 @@ export function ClassroomPage({ id }: { id: string }) {
 
           <Card>
             <CardHead title="Participants" subtitle={canManage ? 'Assign rooms and remove access when needed' : 'People in this classroom'} />
+            <TableScrollHint />
             <div className="overflow-x-auto">
               <table className="table-base min-w-[560px]">
                 <thead><tr><th>Name</th><th>Role</th><th>Room</th><th>Joined</th>{canManage && <th className="text-right">Actions</th>}</tr></thead>
@@ -370,6 +371,7 @@ export function ClassroomPage({ id }: { id: string }) {
           {canManage && data.invitations.length > 0 && (
             <Card>
               <CardHead title="Invitations" subtitle="Pending and accepted invitation links" />
+              <TableScrollHint />
               <div className="overflow-x-auto">
                 <table className="table-base min-w-[520px]">
                   <thead><tr><th>Email</th><th>Status</th><th>Expires</th><th className="text-right">Actions</th></tr></thead>

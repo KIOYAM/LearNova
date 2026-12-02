@@ -6,7 +6,7 @@ import { useRouter } from '../lib/router';
 import type { Book, BuilderQuestion, BuilderTest, Question, TeacherAttemptDetail } from '../lib/types';
 import {
   Badge, Button, Card, CardHead, Empty, Field, Input, Modal, Select, Spinner, Stat, Tabs, Textarea,
-  cx, formatDate, phaseTone, plural, useToast,
+  TableScrollHint, cx, formatDate, phaseTone, plural, useToast,
 } from '../ui';
 
 function toLocalInput(value: string | null): string {
@@ -297,6 +297,7 @@ export default function BuilderPage({ id }: { id: string }) {
 
               <Card>
                 <CardHead title="Student results" subtitle="Calculated from saved server-side grades" />
+                <TableScrollHint />
                 <div className="overflow-x-auto">
                   <table className="table-base min-w-[680px]">
                     <thead><tr><th>Student</th><th>Score</th><th>Correct</th><th>Wrong</th><th>Unanswered</th><th>Accuracy</th><th>Submitted</th><th className="text-right">Review</th></tr></thead>

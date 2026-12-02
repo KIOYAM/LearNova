@@ -4,7 +4,18 @@ import { Platform } from 'react-native';
 const TOKEN_KEY = 'learnova.token';
 const BASE_KEY = 'learnova.base';
 
-export const DEFAULT_BASE = Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://127.0.0.1:8787';
+/**
+ * Where the app talks to the API.
+ *
+ * `EXPO_PUBLIC_API_URL` (inlined by Expo at build time, see .env.example) wins, so a release
+ * build can point at the deployed worker without editing source. Without it we fall back to
+ * the local dev worker: Android emulators reach the host machine through 10.0.2.2, the iOS
+ * simulator through loopback. Users can still override it at runtime from Settings.
+ */
+const CONFIGURED_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim();
+
+export const DEFAULT_BASE = CONFIGURED_BASE
+  || (Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://127.0.0.1:8787');
 
 let baseUrl = DEFAULT_BASE;
 let token: string | null = null;
