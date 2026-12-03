@@ -2,10 +2,48 @@ export type Role = 'admin' | 'teacher' | 'student';
 
 export type User = { id: string; email: string; name: string; role: Role; status: 'active' | 'suspended' };
 
-export type Profile = { grade: string; exam: string; language: string; subjects: string[] };
+export type Profile = {
+  grade: string; exam: string; language: string; subjects: string[];
+  /** Optional contact details for email/SMS reminders (in-app is always on). */
+  phone?: string; emailOptIn?: boolean; smsOptIn?: boolean;
+};
 
 export type StudentCapacity = {
-  limit: number; override: number | null; used: number; pending: number; remaining: number; source: 'override' | 'default';
+  limit: number; override: number | null; used: number; pending: number; remaining: number;
+  source: 'override' | 'default' | 'plan' | 'trial';
+  /** Per-classroom seat cap from the active plan (0 = unlimited). */
+  perClassroom?: number;
+  /** Classroom allowance from the plan (0 = unlimited). */
+  maxClassrooms?: number;
+  plan?: string | null;
+};
+
+/** A purchasable plan, exactly as stored in subscription_plans. */
+export type Plan = {
+  id: string; code: string; name: string; tagline: string; price: number; currency: string;
+  billingPeriod: 'monthly' | 'quarterly' | 'yearly';
+  maxClassrooms: number; maxStudentsPerClassroom: number; maxBooks: number; aiCreditsPerMonth: number;
+  features: string[]; highlight: boolean; sortOrder: number; active: boolean;
+};
+
+/** Server-resolved limits and usage for the signed-in account. */
+export type Entitlements = {
+  role: Role;
+  source: 'admin' | 'subscription' | 'trial';
+  status: 'active' | 'trial' | 'pending_payment' | 'expired' | 'past_due' | 'cancelled';
+  planId: string | null; planCode: string | null; planName: string | null; endsAt: string | null;
+  limits: { maxClassrooms: number; maxStudentsPerClassroom: number; maxBooks: number; aiCreditsPerMonth: number };
+  usage: { classrooms: number; students: number; books: number };
+  seats: {
+    limit: number; perClassroom: number; used: number; pending: number; remaining: number;
+    classrooms: number; maxClassrooms: number; source: 'plan' | 'trial';
+  };
+  upgradeSuggested: boolean;
+};
+
+export type SubscriptionResponse = {
+  entitlements: Entitlements;
+  history: Array<{ id: string; status: string; provider: string; starts_at: string | null; ends_at: string | null; plan: string; price_amount: number; currency: string }>;
 };
 
 export type Bootstrap = {
@@ -15,6 +53,7 @@ export type Bootstrap = {
   pendingInvitations: number;
   classroomCount: number;
   studentCapacity: StudentCapacity | null;
+  entitlements?: Entitlements | null;
 };
 
 /** Administrator-controlled caps exposed to the browser through GET /api/limits. */
@@ -105,10 +144,26 @@ export type Book = {
   id: string; title: string; subject: string; exam: string; grade: string; language: string;
   section_count: number; created_at: string; material_id: string | null; questions?: number; approved?: number;
   publish_status?: 'draft' | 'published';
-  visibility?: 'private' | 'teachers' | 'students';
+  visibility?: 'private' | 'teachers' | 'students' | 'all';
   published_at?: string | null;
   owner?: string;
+  owner_id?: string;
   owner_role?: string;
+  description?: string;
+  pricing_type?: 'free' | 'paid';
+  price_amount?: number;
+  currency?: string;
+  ai_description_at?: string | null;
+  /** Whether the current viewer may read the sections (paid books need an unlock). */
+  unlocked?: boolean;
+};
+
+export type LibraryFolder = { id: string; name: string; created_at: string };
+
+export type LibraryItem = {
+  id: string; folder_id: string | null; created_at: string; book_id: string; title: string; subject: string;
+  exam: string; grade: string; language: string; section_count: number; publish_status: string; visibility: string;
+  pricing_type: 'free' | 'paid'; price_amount: number; currency: string; description: string; owner: string; questions: number;
 };
 
 export type Question = {
@@ -122,6 +177,11 @@ export type TestRow = {
   start_at: string | null; end_at: string | null; duration_minutes: number; attempt_limit: number;
   pass_mark: number; reveal_policy: 'immediate' | 'after_end' | 'manual' | 'never'; show_review: number;
   shuffle: number; late_entry: number; published_at: string | null; closed_at: string | null;
+  recurrence?: 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
+  recurrence_until?: string | null;
+  difficulty_mix?: string;
+  randomize_options?: number;
+  series_id?: string | null;
   answers_released_at: string | null; created_at: string; updated_at: string;
   phase?: 'draft' | 'scheduled' | 'live' | 'closed'; classroom?: string; questions?: number; submissions?: number;
 };
@@ -198,4 +258,4 @@ export type AiSettings = {
   labels: Record<string, string>;
 };
 
-export type NotificationItem = { id: string; kind: string; title: string; body: string; is_read: number; created_at: string };
+export type NotificationItem = { id: string; kind: string; title: string; body: string; link?: string; channel?: string; is_read: number; created_at: string };

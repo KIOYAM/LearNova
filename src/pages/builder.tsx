@@ -51,7 +51,12 @@ export default function BuilderPage({ id }: { id: string }) {
     title: '', description: '', mode: 'test' as 'test' | 'learning',
     startAt: '', endAt: '', durationMinutes: 30, attemptLimit: 1, passMark: 40,
     revealPolicy: 'after_end' as 'immediate' | 'after_end' | 'manual' | 'never',
-    showReview: true, shuffle: false, lateEntry: true,
+    showReview: true, shuffle: false, lateEntry: true, randomizeOptions: false,
+    // Recurring schedule + difficulty mix. Persisted on the test row and applied when
+    // publishing (recurrence) or generating questions (mix).
+    recurrence: 'none' as 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly',
+    recurrenceUntil: '',
+    difficultyMix: { Easy: 0, Medium: 0, Hard: 0 } as Record<'Easy' | 'Medium' | 'Hard', number>,
   });
 
   const test = builder.data?.test;
@@ -65,6 +70,21 @@ export default function BuilderPage({ id }: { id: string }) {
       durationMinutes: test.duration_minutes, attemptLimit: test.attempt_limit, passMark: test.pass_mark,
       revealPolicy: test.reveal_policy, showReview: Boolean(test.show_review),
       shuffle: Boolean(test.shuffle), lateEntry: Boolean(test.late_entry),
+      randomizeOptions: Boolean(test.randomize_options),
+      recurrence: (test.recurrence ?? 'none') as typeof form.recurrence,
+      recurrenceUntil: toLocalInput(test.recurrence_until ?? null),
+      difficultyMix: (() => {
+        try {
+          const parsed = JSON.parse(test.difficulty_mix || '{}') as Record<string, unknown>;
+          return {
+            Easy: Math.max(0, Number(parsed.Easy) || 0),
+            Medium: Math.max(0, Number(parsed.Medium) || 0),
+            Hard: Math.max(0, Number(parsed.Hard) || 0),
+          };
+        } catch {
+          return { Easy: 0, Medium: 0, Hard: 0 };
+        }
+      })(),
     });
   }, [test]);
 
@@ -74,6 +94,9 @@ export default function BuilderPage({ id }: { id: string }) {
     durationMinutes: Number(form.durationMinutes), attemptLimit: Number(form.attemptLimit),
     passMark: Number(form.passMark), revealPolicy: form.revealPolicy,
     showReview: form.showReview, shuffle: form.shuffle, lateEntry: form.lateEntry,
+    randomizeOptions: form.randomizeOptions, recurrence: form.recurrence,
+    recurrenceUntil: fromLocalInput(form.recurrenceUntil),
+    difficultyMix: form.difficultyMix,
   }), [form]);
 
   async function save(quiet = false) {
@@ -241,13 +264,44 @@ export default function BuilderPage({ id }: { id: string }) {
               </Field>
               <Field label="Starts" htmlFor="b-start"><Input id="b-start" type="datetime-local" value={form.startAt} onChange={event => setForm(old => ({ ...old, startAt: event.target.value }))} disabled={!canEdit} /></Field>
               <Field label="Ends" htmlFor="b-end"><Input id="b-end" type="datetime-local" value={form.endAt} onChange={event => setForm(old => ({ ...old, endAt: event.target.value }))} disabled={!canEdit} /></Field>
+              <Field label="Repeat schedule" htmlFor="b-recurrence" hint="Repeating assessments are created on publish, one session per occurrence.">
+                <Select id="b-recurrence" value={form.recurrence} onChange={event => setForm(old => ({ ...old, recurrence: event.target.value as typeof form.recurrence }))} disabled={!canEdit}>
+                  <option value="none">One-off</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="biweekly">Every two weeks</option>
+                  <option value="monthly">Monthly</option>
+                </Select>
+              </Field>
+              <Field label="Repeat until" htmlFor="b-recurrence-until">
+                <Input id="b-recurrence-until" type="datetime-local" value={form.recurrenceUntil} onChange={event => setForm(old => ({ ...old, recurrenceUntil: event.target.value }))} disabled={!canEdit || form.recurrence === 'none'} />
+              </Field>
               <Field label="Duration (minutes)" htmlFor="b-duration"><Input id="b-duration" type="number" min={1} max={600} value={form.durationMinutes} onChange={event => setForm(old => ({ ...old, durationMinutes: Number(event.target.value) }))} disabled={!canEdit} /></Field>
               <Field label="Allowed attempts" htmlFor="b-attempts"><Input id="b-attempts" type="number" min={1} max={10} value={form.attemptLimit} onChange={event => setForm(old => ({ ...old, attemptLimit: Number(event.target.value) }))} disabled={!canEdit} /></Field>
               <Field label="Pass mark (%)" htmlFor="b-pass"><Input id="b-pass" type="number" min={0} max={100} value={form.passMark} onChange={event => setForm(old => ({ ...old, passMark: Number(event.target.value) }))} disabled={!canEdit} /></Field>
+              <Field label="Difficulty mix" htmlFor="b-mix-easy" className="sm:col-span-2" hint="Weights, not percentages: the generator splits the requested batch across the three levels. Leave all at zero to use the default medium difficulty.">
+                <div className="grid grid-cols-3 gap-2">
+                  {(['Easy', 'Medium', 'Hard'] as const).map(level => (
+                    <label key={level} className="space-y-1 text-[11px] font-bold text-ink-500">
+                      <span>{level}</span>
+                      <Input
+                        id={'b-mix-' + level.toLowerCase()}
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={form.difficultyMix[level]}
+                        onChange={event => setForm(old => ({ ...old, difficultyMix: { ...old.difficultyMix, [level]: Math.max(0, Number(event.target.value) || 0) } }))}
+                        disabled={!canEdit}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </Field>
               <div className="space-y-2 sm:col-span-2">
                 {[
                   { key: 'showReview' as const, label: 'Show question-by-question review after release' },
                   { key: 'shuffle' as const, label: 'Shuffle question order for each attempt' },
+                  { key: 'randomizeOptions' as const, label: 'Shuffle answer options too' },
                   { key: 'lateEntry' as const, label: 'Allow late entry after the start time' },
                 ].map(item => (
                   <label key={item.key} className="flex items-center gap-2 text-sm text-ink-600">

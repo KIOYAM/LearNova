@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   ArrowLeft, Archive, BookOpen, CheckCircle2, ClipboardList, Copy, Clock3, DoorOpen, FileText, Plus, School, Trash2, UserPlus, Users, X,
 } from 'lucide-react';
-import { api, errorMessage } from '../lib/api';
+import { ApiError, api, errorMessage } from '../lib/api';
 import { useAsync } from '../lib/hooks';
 import { useRouter } from '../lib/router';
 import { useUser } from '../lib/user';
@@ -33,6 +33,14 @@ export default function ClassroomsPage() {
       notify('Classroom created.', 'success');
       await classrooms.reload();
     } catch (err) {
+      // 402 = plan limit reached. Send the teacher to the pricing page instead of only
+      // showing the raw server message.
+      if (err instanceof ApiError && err.status === 402) {
+        notify(err.message, 'info');
+        setCreating(false);
+        navigate('/plans');
+        return;
+      }
       notify(errorMessage(err), 'error');
     } finally {
       setBusy(false);

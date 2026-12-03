@@ -13,6 +13,18 @@ export type Env = {
   ANDROID_APK_URL?: string;
   ANDROID_APK_VERSION?: string;
   ANDROID_APK_BYTES?: string;
+  // Optional monetization + delivery providers. Unset means the workspace runs in
+  // manual/demo mode: checkouts become "pay offline, admin confirms" and email/SMS are
+  // recorded in outbound_messages instead of being sent.
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+  SMS_WEBHOOK_URL?: string;
+  SMS_WEBHOOK_TOKEN?: string;
+  // Shared secret that lets an external scheduler call POST /api/reminders/dispatch.
+  REMINDER_DISPATCH_TOKEN?: string;
 };
 
 export type Role = 'admin' | 'teacher' | 'student';
@@ -194,10 +206,14 @@ export async function audit(c: AppContext, actorId: string | null, action: strin
   }
 }
 
-export async function notify(c: AppContext, userId: string, kind: string, title: string, body = ''): Promise<void> {
+/**
+ * In-app notification. `link` is an optional in-app route so the bell can deep-link
+ * (for example straight to an assessment), and `channel` records how it was produced.
+ */
+export async function notify(c: AppContext, userId: string, kind: string, title: string, body = '', link = '', channel = 'in_app'): Promise<void> {
   try {
-    await exec(c, 'INSERT INTO notifications (id, user_id, kind, title, body, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      uid('ntf'), userId, kind, title.slice(0, 160), body.slice(0, 400), nowIso());
+    await exec(c, 'INSERT INTO notifications (id, user_id, kind, title, body, link, channel, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      uid('ntf'), userId, kind, title.slice(0, 160), body.slice(0, 400), link.slice(0, 200), channel, nowIso());
   } catch {
     /* notifications are best-effort */
   }
@@ -271,6 +287,12 @@ export type TestRow = {
   show_review: number;
   shuffle: number;
   late_entry: number;
+  // Added by migration 0003. Optional so older rows/objects still typecheck.
+  recurrence?: 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
+  recurrence_until?: string | null;
+  difficulty_mix?: string;
+  randomize_options?: number;
+  series_id?: string | null;
   published_at: string | null;
   closed_at: string | null;
   answers_released_at: string | null;

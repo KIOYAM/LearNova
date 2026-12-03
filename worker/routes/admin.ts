@@ -268,7 +268,7 @@ admin.post('/admin/books/:id/publish', async c => {
   if (!book) fail('Book not found.', 404);
   const body = (await c.req.json().catch(() => ({}))) as { published?: boolean; visibility?: string };
   const published = body.published === undefined ? book.publish_status !== 'published' : Boolean(body.published);
-  const visibility = ['teachers', 'students'].includes(String(body.visibility))
+  const visibility = ['teachers', 'students', 'all'].includes(String(body.visibility))
     ? String(body.visibility)
     : book.visibility === 'private' ? 'teachers' : book.visibility;
   await exec(c,
@@ -277,6 +277,27 @@ admin.post('/admin/books/:id/publish', async c => {
     published ? me.id : null, book.id);
   await audit(c, me.id, published ? 'book.publish' : 'book.unpublish', 'book', book.id, book.title + ' → ' + visibility);
   return c.json({ ok: true, published, visibility });
+});
+
+/**
+ * Marketplace price control. Administrators moderate prices (for example a promotional
+ * free listing) without taking ownership of the teacher's book.
+ */
+admin.patch('/admin/books/:id/pricing', async c => {
+  const me = requireRole(c, 'admin');
+  const book = await one<{ id: string; title: string; pricing_type: string; price_amount: number; currency: string }>(c,
+    'SELECT id, title, pricing_type, price_amount, currency FROM books WHERE id = ?', c.req.param('id'));
+  if (!book) fail('Book not found.', 404);
+  const body = (await c.req.json().catch(() => ({}))) as { pricingType?: string; priceAmount?: number; currency?: string };
+  const pricingType = body.pricingType === 'paid' ? 'paid' : body.pricingType === 'free' ? 'free' : book.pricing_type;
+  const price = body.priceAmount === undefined ? Number(book.price_amount) : Number(body.priceAmount);
+  if (!Number.isFinite(price) || price < 0) fail('Enter a valid price.', 400);
+  if (pricingType === 'paid' && price <= 0) fail('A paid book needs a price above zero.', 400);
+  await exec(c, 'UPDATE books SET pricing_type = ?, price_amount = ?, currency = ? WHERE id = ?',
+    pricingType, pricingType === 'free' ? 0 : price,
+    body.currency ? String(body.currency).toUpperCase().slice(0, 4) : book.currency, book.id);
+  await audit(c, me.id, 'admin.book.pricing', 'book', book.id, pricingType + ' ' + price);
+  return c.json({ ok: true, pricingType, priceAmount: pricingType === 'free' ? 0 : price });
 });
 
 export default admin;

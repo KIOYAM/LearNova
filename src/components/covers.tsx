@@ -107,6 +107,8 @@ export function BookCover({
   footer,
   variant = 'keys',
   compact,
+  badge,
+  badgeTone = 'paid',
   className,
 }: {
   title: string;
@@ -114,12 +116,27 @@ export function BookCover({
   footer?: string;
   variant?: CoverVariant;
   compact?: boolean;
+  /** Marketplace price pill ("Free", "₹500", "Owned"). */
+  badge?: string;
+  badgeTone?: 'free' | 'paid' | 'owned';
   className?: string;
 }) {
   const bottomAligned = variant === 'dots' || variant === 'gems' || variant === 'grid';
   return (
     <div className={cx('relative aspect-[3/4] overflow-hidden rounded-[10px] shadow-[0_14px_28px_-20px_rgba(11,11,20,0.9)]', className)}>
       <Art variant={variant} />
+      {badge && (
+        <span
+          className={cx(
+            'absolute right-[7%] top-[6%] z-10 rounded-full px-2 py-0.5 text-[7px] font-extrabold tracking-wide shadow-[0_2px_8px_rgba(11,11,20,.25)]',
+            badgeTone === 'free' && 'bg-[#2ED3A2] text-[#03271C]',
+            badgeTone === 'paid' && 'bg-sun text-[#3A2A08]',
+            badgeTone === 'owned' && 'bg-white/90 text-ink',
+          )}
+        >
+          {badge}
+        </span>
+      )}
       <div className={cx('relative flex h-full flex-col p-[10%]', bottomAligned ? 'justify-end' : 'justify-start')}>
         {eyebrow && (
           <p className={cx('line-clamp-2 text-[6.5px] font-extrabold uppercase leading-tight tracking-[0.14em]', TONES[variant], 'opacity-80')}>

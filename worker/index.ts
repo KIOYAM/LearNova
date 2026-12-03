@@ -3,9 +3,12 @@ import { HttpError, resolveUser, type AppEnv } from './lib';
 import { ensureSchema } from './schema';
 import adminRoutes from './routes/admin';
 import authRoutes from './routes/auth';
+import billingRoutes from './routes/billing';
 import classroomRoutes from './routes/classrooms';
 import learningRoutes from './routes/learning';
+import libraryRoutes from './routes/library';
 import materialRoutes from './routes/materials';
+import reminderRoutes from './routes/reminders';
 import seedRoutes from './routes/seed';
 import testRoutes from './routes/tests';
 import toolRoutes from './routes/tools';
@@ -30,6 +33,9 @@ app.use('/api/*', async (c, next) => {
 
 app.get('/api/health', c => c.json({ ok: true, service: 'learnova', time: new Date().toISOString() }));
 
+// Razorpay signs the exact raw body, so this route is registered before any JSON body
+// middleware. The route handler itself calls c.req.text().
+
 // Public Android build descriptor for the landing page. Values come from deployment
 // configuration (ANDROID_APK_URL / _VERSION / _BYTES), so publishing a new APK never needs
 // a front-end release; with no URL configured the landing page hides the download button.
@@ -50,6 +56,9 @@ app.route('/api', authRoutes);
 app.route('/api', classroomRoutes);
 app.route('/api', materialRoutes);
 app.route('/api', learningRoutes);
+app.route('/api', libraryRoutes);
+app.route('/api', billingRoutes);
+app.route('/api', reminderRoutes);
 app.route('/api', testRoutes);
 app.route('/api', toolRoutes);
 app.route('/api', adminRoutes);

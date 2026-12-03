@@ -65,6 +65,213 @@ function LimitEditor({ user, busy, onSave }: { user: AdminUser; busy: boolean; o
   );
 }
 
+type BillingPlan = {
+  id: string; name: string; code: string; price: number; currency: string;
+  billingPeriod: 'monthly' | 'quarterly' | 'yearly'; maxClassrooms: number; maxStudentsPerClassroom: number;
+  tagline: string; active: boolean; highlight: boolean;
+};
+type BillingPayment = {
+  id: string; user: string; email: string; kind: 'subscription' | 'book'; item: string | null;
+  amount: number; currency: string; status: string; provider: string; created_at: string;
+};
+type BillingTeacher = {
+  id: string; name: string; email: string; status: string | null; ends_at: string | null;
+  plan: string | null; plan_id: string | null; subscription_id: string | null;
+};
+
+/**
+ * Billing console: plans, teacher subscriptions and payment reconciliation.
+ * Prices and caps are edited here and read from subscription_plans everywhere else.
+ */
+function BillingAdmin() {
+  const { notify } = useToast();
+  const plans = useAsync(() => api.get<{ plans: BillingPlan[] }>('/api/admin/plans'), []);
+  const payments = useAsync(() => api.get<{ payments: BillingPayment[]; totals: { paid: number; pending: number } }>('/api/admin/payments'), []);
+  const teachers = useAsync(() => api.get<{ teachers: BillingTeacher[] }>('/api/admin/subscriptions'), []);
+  const [busy, setBusy] = useState('');
+  const [editing, setEditing] = useState<BillingPlan | null>(null);
+  const [draft, setDraft] = useState({ price: '', maxClassrooms: '', maxStudentsPerClassroom: '', tagline: '' });
+  const [assigning, setAssigning] = useState<BillingTeacher | null>(null);
+  const [assignPlan, setAssignPlan] = useState('');
+  const [months, setMonths] = useState(1);
+
+  function openPlan(plan: BillingPlan) {
+    setEditing(plan);
+    setDraft({
+      price: String(plan.price), maxClassrooms: String(plan.maxClassrooms),
+      maxStudentsPerClassroom: String(plan.maxStudentsPerClassroom), tagline: plan.tagline,
+    });
+  }
+
+  async function savePlan() {
+    if (!editing) return;
+    setBusy(editing.id);
+    try {
+      await api.patch('/api/admin/plans/' + editing.id, {
+        price: Number(draft.price),
+        maxClassrooms: Number(draft.maxClassrooms),
+        maxStudentsPerClassroom: Number(draft.maxStudentsPerClassroom),
+        tagline: draft.tagline,
+      });
+      notify('Plan updated.', 'success');
+      setEditing(null);
+      await plans.reload();
+      await teachers.reload();
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function confirmPayment(payment: BillingPayment) {
+    setBusy(payment.id);
+    try {
+      await api.post('/api/admin/payments/' + payment.id + '/confirm');
+      notify('Payment confirmed and applied.', 'success');
+      await payments.reload();
+      await teachers.reload();
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function assignPlanToTeacher() {
+    if (!assigning || !assignPlan) return;
+    setBusy(assigning.id);
+    try {
+      await api.post('/api/admin/subscriptions', { userId: assigning.id, planId: assignPlan, months });
+      notify('Plan activated for ' + assigning.name + '.', 'success');
+      setAssigning(null);
+      await teachers.reload();
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  const planList = plans.data?.plans ?? [];
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHead title="Subscription plans" subtitle="Prices and limits shown on the pricing page are read from here" />
+        {plans.loading && !plans.data ? <Spinner /> : (
+          <div className="overflow-x-auto p-2 sm:p-3">
+            <table className="table-base min-w-[720px]">
+              <thead><tr><th>Plan</th><th>Price</th><th>Classrooms</th><th>Students / classroom</th><th>State</th><th className="text-right">Action</th></tr></thead>
+              <tbody>
+                {planList.map(plan => (
+                  <tr key={plan.id}>
+                    <td>
+                      <p className="font-medium">{plan.name}</p>
+                      <p className="text-[11px] text-ink-400">{plan.code} · {plan.tagline}</p>
+                    </td>
+                    <td className="text-xs">{plan.currency} {plan.price} <span className="text-ink-400">/ {plan.billingPeriod}</span></td>
+                    <td className="text-xs">{plan.maxClassrooms || 'Unlimited'}</td>
+                    <td className="text-xs">{plan.maxStudentsPerClassroom || 'Unlimited'}</td>
+                    <td><Badge tone={plan.active ? 'good' : 'neutral'}>{plan.active ? 'active' : 'hidden'}</Badge></td>
+                    <td className="text-right">
+                      <Button size="sm" onClick={() => openPlan(plan)}>Edit</Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardHead title="Teacher subscriptions" subtitle="Assign or extend a plan after a bank/UPI transfer" />
+        {teachers.loading && !teachers.data ? <Spinner /> : (
+          <div className="overflow-x-auto p-2 sm:p-3">
+            <table className="table-base min-w-[680px]">
+              <thead><tr><th>Teacher</th><th>Plan</th><th>Status</th><th>Renews</th><th className="text-right">Action</th></tr></thead>
+              <tbody>
+                {(teachers.data?.teachers ?? []).map(teacher => (
+                  <tr key={teacher.id}>
+                    <td>
+                      <p className="font-medium">{teacher.name}</p>
+                      <p className="text-[11px] text-ink-400">{teacher.email}</p>
+                    </td>
+                    <td className="text-xs">{teacher.plan ?? 'Free allowance'}</td>
+                    <td className="text-xs">{teacher.status ?? 'trial'}</td>
+                    <td className="text-xs">{teacher.ends_at ? formatDate(teacher.ends_at, false) : '—'}</td>
+                    <td className="text-right">
+                      <Button size="sm" loading={busy === teacher.id} onClick={() => { setAssigning(teacher); setAssignPlan(teacher.plan_id ?? planList[0]?.id ?? ''); setMonths(1); }}>
+                        Assign plan
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardHead title="Payments" subtitle={payments.data ? payments.data.totals.paid + ' collected · ' + payments.data.totals.pending + ' pending confirmation' : 'Reconciliation'} />
+        {payments.loading && !payments.data ? <Spinner /> : (payments.data?.payments.length ?? 0) === 0 ? (
+          <div className="p-4"><Empty title="No payments yet" hint="Checkout attempts from the pricing page appear here." /></div>
+        ) : (
+          <div className="overflow-x-auto p-2 sm:p-3">
+            <table className="table-base min-w-[720px]">
+              <thead><tr><th>Reference</th><th>Account</th><th>Item</th><th>Amount</th><th>Status</th><th className="text-right">Action</th></tr></thead>
+              <tbody>
+                {(payments.data?.payments ?? []).map(payment => (
+                  <tr key={payment.id}>
+                    <td className="font-mono text-[11px]">{payment.id.slice(0, 14)}…</td>
+                    <td className="text-xs">{payment.user}<span className="block text-[10px] text-ink-400">{payment.email}</span></td>
+                    <td className="text-xs">{payment.item ?? payment.kind}</td>
+                    <td className="text-xs">{payment.currency} {payment.amount}</td>
+                    <td><Badge tone={payment.status === 'paid' ? 'good' : payment.status === 'pending' ? 'warn' : 'neutral'}>{payment.status}</Badge></td>
+                    <td className="text-right">
+                      {payment.status === 'pending' && (
+                        <Button size="sm" variant="primary" loading={busy === payment.id} onClick={() => void confirmPayment(payment)}>Confirm</Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={'Edit ' + (editing?.name ?? 'plan')}
+        footer={<><Button onClick={() => setEditing(null)}>Cancel</Button><Button variant="primary" loading={busy === editing?.id} onClick={() => void savePlan()}>Save plan</Button></>}>
+        {editing && (
+          <div className="space-y-3">
+            <label className="block text-[12px] font-bold text-ink-500">Tagline<Input value={draft.tagline} onChange={event => setDraft(old => ({ ...old, tagline: event.target.value }))} /></label>
+            <label className="block text-[12px] font-bold text-ink-500">Price ({editing.currency})<Input type="number" min={0} value={draft.price} onChange={event => setDraft(old => ({ ...old, price: event.target.value }))} /></label>
+            <label className="block text-[12px] font-bold text-ink-500">Classrooms (0 = unlimited)<Input type="number" min={0} value={draft.maxClassrooms} onChange={event => setDraft(old => ({ ...old, maxClassrooms: event.target.value }))} /></label>
+            <label className="block text-[12px] font-bold text-ink-500">Students per classroom (0 = unlimited)<Input type="number" min={0} value={draft.maxStudentsPerClassroom} onChange={event => setDraft(old => ({ ...old, maxStudentsPerClassroom: event.target.value }))} /></label>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={Boolean(assigning)} onClose={() => setAssigning(null)} title={'Assign a plan · ' + (assigning?.name ?? '')}
+        footer={<><Button onClick={() => setAssigning(null)}>Cancel</Button><Button variant="primary" loading={busy === assigning?.id} onClick={() => void assignPlanToTeacher()}>Activate</Button></>}>
+        <div className="space-y-3">
+          <label className="block text-[12px] font-bold text-ink-500">Plan
+            <Select value={assignPlan} onChange={event => setAssignPlan(event.target.value)}>
+              {planList.map(plan => <option key={plan.id} value={plan.id}>{plan.name} · {plan.currency} {plan.price}</option>)}
+            </Select>
+          </label>
+          <label className="block text-[12px] font-bold text-ink-500">Months
+            <Input type="number" min={1} max={36} value={months} onChange={event => setMonths(Math.max(1, Number(event.target.value) || 1))} />
+          </label>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const { notify } = useToast();
   const [tab, setTab] = useState('users');
@@ -182,8 +389,11 @@ export default function AdminPage() {
         { id: 'users', label: 'Accounts' },
         { id: 'settings', label: 'Settings' },
         { id: 'books', label: 'Book queue' },
+        { id: 'billing', label: 'Billing' },
         { id: 'audit', label: 'Audit log' },
       ]} />
+
+      {tab === 'billing' && <BillingAdmin />}
 
       {tab === 'users' && (
         <Card>
@@ -315,6 +525,7 @@ export default function AdminPage() {
                           onChange={event => void toggleBook(book, true, event.target.value)}>
                           <option value="teachers">Teachers</option>
                           <option value="students">Students</option>
+                          <option value="all">All students</option>
                         </Select>
                       </td>
                       <td><Badge tone={book.publish_status === 'published' ? 'good' : 'neutral'}>{book.publish_status}</Badge></td>

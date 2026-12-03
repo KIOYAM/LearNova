@@ -4,7 +4,7 @@ import {
   membership, normalizeEmail, notify, nowIso, one, text, token, uid, validEmail,
   type AppEnv,
 } from '../lib';
-import { assertStudentCapacity, studentCapacity } from '../settings';
+import { assertClassroomAllowance, assertSeatAllowance, entitlementsFor } from '../plans';
 
 const classrooms = new Hono<AppEnv>();
 
@@ -59,6 +59,9 @@ classrooms.post('/classrooms', async c => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const name = text(body.name, 120);
   if (name.length < 2) fail('Give the classroom a name.', 400);
+  // Plan enforcement is server-side: the browser cannot bypass the classroom cap by
+  // calling the API directly. Archived classrooms do not count against the plan.
+  await assertClassroomAllowance(c, user);
   const id = uid('cls');
   await exec(c, 'INSERT INTO classrooms (id, owner_id, name, description, subject, archived, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)',
     id, user.id, name, text(body.description, 600), text(body.subject, 80), nowIso(), nowIso());
@@ -91,7 +94,23 @@ classrooms.get('/classrooms/:id', async c => {
     invitations: teacher ? invitations : [],
     materials, tests,
     // Live seat usage for the owner so the invitation card can show "3 of 10 seats".
-    studentCapacity: teacher ? await studentCapacity(c, classroom.owner_id) : null,
+    // Numbers come from the plan entitlement engine, not from a hardcoded cap.
+    studentCapacity: teacher
+      ? await (async () => {
+        const entitlements = await entitlementsFor(c, { id: classroom.owner_id, role: 'teacher' });
+        return {
+          limit: entitlements.seats.limit,
+          override: null,
+          used: entitlements.seats.used,
+          pending: 0,
+          remaining: entitlements.seats.remaining,
+          source: entitlements.seats.source,
+          perClassroom: entitlements.seats.perClassroom,
+          maxClassrooms: entitlements.seats.maxClassrooms,
+          plan: entitlements.planName,
+        };
+      })()
+      : null,
   });
 });
 
@@ -189,15 +208,10 @@ classrooms.post('/classrooms/:id/invitations', async c => {
     `SELECT m.id FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.classroom_id = ? AND u.email = ?`, classroom.id, email);
   if (existing) fail('That person is already a participant in this classroom.', 409);
 
-  // Licence enforcement (server-side, so the cap cannot be bypassed by calling the API
-  // directly). Pending invitations count as reserved seats to prevent over-inviting;
-  // a student already enrolled with this teacher does not need a new seat.
-  const seated = await one<{ n: number }>(c,
-    `SELECT COUNT(*) AS n FROM memberships m
-     JOIN classrooms owned ON owned.id = m.classroom_id
-     JOIN users u ON u.id = m.user_id
-     WHERE owned.owner_id = ? AND u.email = ? AND m.role = 'student'`, user.id, email);
-  if (!Number(seated?.n ?? 0)) await assertStudentCapacity(c, user.id, { includePending: true });
+  // Plan enforcement (server-side, so the cap cannot be bypassed with a direct API call).
+  // Pending invitations count as reserved seats; the cap is per classroom, from the
+  // owner's active plan (or the free allowance from platform_settings).
+  await assertSeatAllowance(c, classroom, { includePending: true });
 
   const inviteToken = token(24);
   const id = uid('inv');

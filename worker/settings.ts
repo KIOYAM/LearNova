@@ -100,6 +100,42 @@ export const SETTINGS_REGISTRY: SettingSpec[] = [
     description: 'Rows returned per page in the administrator audit log.',
   },
   {
+    key: 'trial_max_classrooms', value: '1', label: 'Free plan: classrooms', kind: 'number', min: 0, max: 50,
+    description: 'Active classrooms a teacher gets before subscribing. 0 blocks new classrooms entirely.',
+  },
+  {
+    key: 'trial_max_students_per_classroom', value: '5', label: 'Free plan: students per classroom', kind: 'number', min: 0, max: 100000,
+    description: 'Seat cap per classroom on the free allowance. Paid plans override it from subscription_plans.',
+  },
+  {
+    key: 'question_similarity_threshold', value: '0.82', label: 'Generation: duplicate similarity', kind: 'number', min: 0.5, max: 1,
+    description: 'Two questions whose normalised token sets overlap at or above this Jaccard score are treated as duplicates.',
+  },
+  {
+    key: 'ai_description_max_chars', value: '900', label: 'Marketplace: AI description length', kind: 'number', min: 200, max: 4000,
+    description: 'Upper bound on the AI-written book description.',
+  },
+  {
+    key: 'ai_description_daily_cap', value: '20', label: 'Marketplace: AI descriptions per day', kind: 'number', min: 0, max: 500,
+    description: 'How many AI descriptions one teacher may generate per day. 0 disables the feature.',
+  },
+  {
+    key: 'recurrence_horizon_days', value: '56', label: 'Assessments: recurring horizon (days)', kind: 'number', min: 1, max: 365,
+    description: 'How far ahead recurring assessments are materialised from the publish date.',
+  },
+  {
+    key: 'recurrence_max_occurrences', value: '12', label: 'Assessments: maximum occurrences', kind: 'number', min: 1, max: 52,
+    description: 'Hard cap on the number of sessions created from one recurring schedule.',
+  },
+  {
+    key: 'reminder_offsets_minutes', value: '["1440","120"]', label: 'Reminders: minutes before start', kind: 'json',
+    description: 'One reminder is scheduled at each offset. Defaults to one day and two hours before an assessment opens.',
+  },
+  {
+    key: 'reminder_dispatch_interval_minutes', value: '5', label: 'Reminders: dispatch interval', kind: 'number', min: 1, max: 120,
+    description: 'Minimum gap between opportunistic reminder dispatches from the app shell.',
+  },
+  {
     key: 'teacher_professions', value: '["School teacher","College professor","Private tutor","Exam coach","Curriculum lead","Other"]',
     label: 'Teacher profession categories', kind: 'json',
     description: 'Selectable professions during teacher onboarding. Edit as a JSON array of labels.',

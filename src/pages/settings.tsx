@@ -13,7 +13,7 @@ export default function SettingsPage() {
   const ai = useAsync(() => api.get<AiSettings>('/api/ai/settings'), []);
   const reminders = useAsync(() => api.get<{ frequency: string; time: string; timezone: string; push_enabled: number }>('/api/reminders'), []);
 
-  const [profile, setProfile] = useState<Profile>({ grade: '', exam: '', language: 'English', subjects: [] });
+  const [profile, setProfile] = useState<Profile>({ grade: '', exam: '', language: 'English', subjects: [], phone: '', emailOptIn: true, smsOptIn: false });
   const [name, setName] = useState(user.name);
   const [subjects, setSubjects] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -121,6 +121,20 @@ export default function SettingsPage() {
           <Field label="Exam or goal" htmlFor="p-exam"><Input id="p-exam" value={profile.exam} onChange={event => setProfile(old => ({ ...old, exam: event.target.value }))} placeholder="TNPSC Group IV" /></Field>
           <Field label="Preferred language" htmlFor="p-language"><Input id="p-language" value={profile.language} onChange={event => setProfile(old => ({ ...old, language: event.target.value }))} /></Field>
           <Field label="Subjects" htmlFor="p-subjects" hint="Comma separated."><Input id="p-subjects" value={subjects} onChange={event => setSubjects(event.target.value)} placeholder="Mathematics, Science" /></Field>
+          <Field label="Phone (SMS reminders)" htmlFor="p-phone" hint="Optional. Only used for assessment reminders you opt into.">
+            <Input id="p-phone" value={profile.phone ?? ''} onChange={event => setProfile(old => ({ ...old, phone: event.target.value }))} placeholder="+91 90000 00000" inputMode="tel" />
+          </Field>
+        </div>
+        <div className="space-y-2 px-4 pb-4 sm:px-5">
+          <label className="flex items-center gap-2 text-sm text-ink-600">
+            <input type="checkbox" checked={profile.emailOptIn !== false} onChange={event => setProfile(old => ({ ...old, emailOptIn: event.target.checked }))} className="h-4 w-4 rounded border-ink/30" />
+            Email me assessment reminders
+          </label>
+          <label className="flex items-center gap-2 text-sm text-ink-600">
+            <input type="checkbox" checked={Boolean(profile.smsOptIn)} onChange={event => setProfile(old => ({ ...old, smsOptIn: event.target.checked }))} className="h-4 w-4 rounded border-ink/30" disabled={!profile.phone} />
+            Text me assessment reminders{!profile.phone && <span className="text-[11px] text-ink-400">(add a phone number first)</span>}
+          </label>
+          <p className="text-[11px] text-ink-400">In-app notifications are always delivered. Email and SMS need a provider configured by the platform owner.</p>
         </div>
         <div className="flex justify-end border-t border-ink/10 px-4 py-3 sm:px-5">
           <Button variant="primary" loading={savingProfile} onClick={saveProfile}><Save className="h-4 w-4" aria-hidden /> Save profile</Button>

@@ -228,9 +228,15 @@ function Shell() {
         className="relative mt-3 overflow-hidden rounded-2xl bg-brand p-4 text-left text-white"
       >
         <Crown className="absolute right-2.5 top-2.5 h-4 w-4 text-white/50" aria-hidden />
-        <p className="text-[13px] font-extrabold">Go further</p>
-        <p className="mt-0.5 text-[11px] leading-snug text-white/70">See the annual plan and free trial.</p>
-        <span className="mt-2 inline-block rounded-[8px] bg-white/15 px-2 py-1 text-[11px] font-semibold">View plans</span>
+        <p className="text-[13px] font-extrabold">{bootstrap?.entitlements?.planName ? bootstrap.entitlements.planName + ' plan' : 'Go further'}</p>
+        <p className="mt-0.5 text-[11px] leading-snug text-white/70">
+          {bootstrap?.entitlements
+            ? bootstrap.entitlements.usage.classrooms + ' of ' + (bootstrap.entitlements.limits.maxClassrooms || '∞') + ' classrooms in use'
+            : 'See the plans and free allowance.'}
+        </p>
+        <span className="mt-2 inline-block rounded-[8px] bg-white/15 px-2 py-1 text-[11px] font-semibold">
+          {bootstrap?.entitlements?.upgradeSuggested ? 'View plans' : 'Manage plan'}
+        </span>
       </button>
 
       <div className="mt-3 border-t border-ink/[0.06] pt-2.5">
@@ -381,7 +387,21 @@ function Shell() {
             ) : (
               <ul className="-mx-1 divide-y divide-ink/[0.06]">
                 {notifications.map(item => (
-                  <li key={item.id} className="px-1 py-3">
+                  <li
+                    key={item.id}
+                    role={item.link ? 'button' : undefined}
+                    tabIndex={item.link ? 0 : undefined}
+                    onClick={() => {
+                      if (!item.link) return;
+                      setBellOpen(false);
+                      navigate(item.link);
+                    }}
+                    onKeyDown={event => {
+                      if (!item.link) return;
+                      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setBellOpen(false); navigate(item.link); }
+                    }}
+                    className="px-1 py-3 transition hover:bg-paper/60"
+                  >
                     <div className="flex items-start gap-2.5">
                       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
                         <Bell className="h-3.5 w-3.5" aria-hidden />
@@ -389,7 +409,10 @@ function Shell() {
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-bold">{item.title}</p>
                         {item.body && <p className="mt-0.5 text-[13px] text-ink-500">{item.body}</p>}
-                        <p className="mt-1 text-[11px] text-ink-400">{relative(item.created_at)}</p>
+                        <p className="mt-1 flex items-center gap-2 text-[11px] text-ink-400">
+                          {relative(item.created_at)}
+                          {item.channel && item.channel !== 'in_app' && <span className="rounded-full bg-paper px-1.5 py-0.5">{item.channel}</span>}
+                        </p>
                       </div>
                     </div>
                   </li>

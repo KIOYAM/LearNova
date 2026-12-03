@@ -4,7 +4,9 @@ import {
   notify, nowIso, one, requireRole, setSessionCookie, text, uid, validEmail, verifyPassword,
   type AppEnv, type ClassroomRow, type Role, type SessionUser,
 } from '../lib';
-import { assertStudentCapacity, listSetting, loadPlatformSettings, studentCapacity } from '../settings';
+import { listSetting, loadPlatformSettings } from '../settings';
+import { assertSeatAllowance, entitlementsFor } from '../plans';
+import { dispatchDueReminders } from '../reminders';
 
 const auth = new Hono<AppEnv>();
 
@@ -143,8 +145,9 @@ auth.get('/auth/me', async c => {
 
 auth.get('/bootstrap', async c => {
   const user = currentUser(c);
-  const [profile, unread, invites, classrooms] = await Promise.all([
-    one(c, 'SELECT grade, exam, language, subjects FROM profiles WHERE user_id = ?', user.id),
+  const [profile, preferences, unread, invites, classrooms] = await Promise.all([
+    one(c, 'SELECT grade, exam, language, subjects, phone FROM profiles WHERE user_id = ?', user.id),
+    one<{ email_opt_in: number; sms_opt_in: number }>(c, 'SELECT COALESCE(email_opt_in, 1) AS email_opt_in, COALESCE(sms_opt_in, 0) AS sms_opt_in FROM users WHERE id = ?', user.id),
     one<{ n: number }>(c, 'SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0', user.id),
     one<{ n: number }>(c, 'SELECT COUNT(*) AS n FROM invitations WHERE email = ? AND status = ?', user.email, 'pending'),
     one<{ n: number }>(
@@ -156,15 +159,42 @@ auth.get('/bootstrap', async c => {
     ),
   ]);
   await deliverStudyReminder(c, user.id);
+  // Opportunistic reminder dispatch (throttled in the dispatcher). The managed host has
+  // no Cron, so the shell doubles as a scheduler for small workspaces.
+  await dispatchDueReminders(c, { throttle: true });
+  const entitlements = await entitlementsFor(c, user);
   return c.json({
     user,
-    profile: profile ? { grade: profile.grade, exam: profile.exam, language: profile.language, subjects: JSON.parse(String(profile.subjects ?? '[]')) } : null,
+    profile: profile
+      ? {
+        grade: profile.grade, exam: profile.exam, language: profile.language,
+        subjects: JSON.parse(String(profile.subjects ?? '[]')),
+        // Contact preferences power appointment reminders (email/SMS), not marketing.
+        phone: String((profile as { phone?: string }).phone ?? ''),
+        emailOptIn: Boolean(preferences?.email_opt_in),
+        smsOptIn: Boolean(preferences?.sms_opt_in),
+      }
+      : null,
     unreadNotifications: Number(unread?.n ?? 0),
     pendingInvitations: Number(invites?.n ?? 0),
     classroomCount: Number(classrooms?.n ?? 0),
     // Teachers get their live licence numbers with the shell so the classroom UI can
-    // show "3 of 10 seats used" without another round trip.
-    studentCapacity: user.role === 'teacher' ? await studentCapacity(c, user.id) : null,
+    // show "3 of 10 seats used" without another round trip. Values come from the plan
+    // entitlement engine (subscription_plans / the free allowance in platform_settings).
+    studentCapacity: user.role === 'teacher'
+      ? {
+        limit: entitlements.seats.limit,
+        override: null,
+        used: entitlements.seats.used,
+        pending: 0,
+        remaining: entitlements.seats.remaining,
+        source: entitlements.seats.source,
+        perClassroom: entitlements.seats.perClassroom,
+        maxClassrooms: entitlements.seats.maxClassrooms,
+        plan: entitlements.planName,
+      }
+      : null,
+    entitlements: user.role === 'admin' ? null : entitlements,
   });
 });
 
@@ -176,16 +206,21 @@ auth.put('/profile', async c => {
   const subjects = Array.isArray(body.subjects) ? body.subjects.map(v => text(v, 40)).filter(Boolean).slice(0, 12) : [];
   await exec(c, 'UPDATE users SET name = ? WHERE id = ?', name, user.id);
   await exec(c,
-    `INSERT INTO profiles (user_id, grade, exam, language, subjects, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(user_id) DO UPDATE SET grade = excluded.grade, exam = excluded.exam, language = excluded.language, subjects = excluded.subjects, updated_at = excluded.updated_at`,
-    user.id, text(body.grade, 40), text(body.exam, 80), text(body.language, 40) || 'English', JSON.stringify(subjects), nowIso(),
+    `INSERT INTO profiles (user_id, grade, exam, language, subjects, phone, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET grade = excluded.grade, exam = excluded.exam, language = excluded.language,
+       subjects = excluded.subjects, phone = excluded.phone, updated_at = excluded.updated_at`,
+    user.id, text(body.grade, 40), text(body.exam, 80), text(body.language, 40) || 'English',
+    JSON.stringify(subjects), text(body.phone, 24), nowIso(),
   );
+  // Contact channels are opt-in and default to in-app only.
+  await exec(c, 'UPDATE users SET email_opt_in = ?, sms_opt_in = ? WHERE id = ?',
+    body.emailOptIn === false ? 0 : 1, body.smsOptIn === true ? 1 : 0, user.id);
   return c.json({ ok: true, name });
 });
 
 auth.get('/notifications', async c => {
   const user = currentUser(c);
-  const rows = await all(c, 'SELECT id, kind, title, body, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 40', user.id);
+  const rows = await all(c, 'SELECT id, kind, title, body, link, channel, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 40', user.id);
   return c.json({ notifications: rows });
 });
 
@@ -239,18 +274,15 @@ auth.post('/invitations/accept', async c => {
   }
   const classroom = await one<ClassroomRow>(c, 'SELECT * FROM classrooms WHERE id = ?', row.classroom_id);
   if (!classroom) fail('The classroom for this invitation no longer exists.', 404);
-  // Seat check: a student who already belongs to one of this teacher's classrooms does
-  // not consume a second seat, so only brand-new students are measured against the cap.
-  const alreadySeated = await one<{ n: number }>(c,
-    `SELECT COUNT(*) AS n FROM memberships m JOIN classrooms owned ON owned.id = m.classroom_id
-     WHERE owned.owner_id = ? AND m.user_id = ? AND m.role = 'student'`, classroom.owner_id, user.id);
-  if (!Number(alreadySeated?.n ?? 0)) await assertStudentCapacity(c, classroom.owner_id);
+  // Per-classroom seat cap from the owner's active plan (or the free allowance). A learner
+  // joining a second classroom consumes a seat in that classroom only.
+  await assertSeatAllowance(c, classroom);
 
   await exec(c, 'INSERT INTO memberships (id, classroom_id, user_id, role, room_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
     uid('mem'), row.classroom_id, user.id, 'student', row.room_id, nowIso());
   await exec(c, 'UPDATE invitations SET status = ?, accepted_at = ? WHERE id = ?', 'accepted', nowIso(), row.id);
-  await notify(c, row.invited_by, 'invitation.accepted', user.name + ' joined ' + classroom.name, 'The invitation has been accepted.');
-  await notify(c, user.id, 'invitation.accepted', 'You joined ' + classroom.name, 'Shared materials and assessments are now available.');
+  await notify(c, row.invited_by, 'invitation.accepted', user.name + ' joined ' + classroom.name, 'The invitation has been accepted.', '/classrooms/' + classroom.id);
+  await notify(c, user.id, 'invitation.accepted', 'You joined ' + classroom.name, 'Shared materials and assessments are now available.', '/classrooms/' + classroom.id);
   await audit(c, user.id, 'invitation.accept', 'classroom', row.classroom_id, user.email);
   return c.json({ ok: true, classroomId: row.classroom_id });
 });
