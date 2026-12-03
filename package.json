@@ -13,7 +13,9 @@
     "db:migrate:platform": "wrangler d1 execute learnova --local --file=migrations/0002_platform.sql",
     "seed": "node scripts/seed.mjs",
     "test": "node scripts/smoke.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "sync:skills": "node scripts/sync-agent-skills.mjs",
+    "astryx": "npx -y @astryxdesign/cli"
   },
   "dependencies": {
     "@paper-design/shaders-react": "^0.0.84",

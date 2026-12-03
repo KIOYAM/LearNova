@@ -11,3 +11,11 @@ dist/
 # Build artifacts — regenerate with `npm run build` and `npx wrangler deploy --dry-run`
 build/
 worker-bundle.js
+
+# Agent UI tooling — local screenshots, cloned reference repos and tokens stay untracked
+.agents/.tmp/
+.agents/skills/**/node_modules/
+.claude/.tmp/
+
+# Claude Code skill mirror — generated from `.agents/skills/` by `npm run sync:skills`
+.claude/skills/
