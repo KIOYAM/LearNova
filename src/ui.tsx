@@ -31,6 +31,24 @@ export function TableScrollHint({ label = 'Swipe the table sideways to see every
   );
 }
 
+/**
+ * Empty-state art: an open book drawn as line work in one stroke weight, used when
+ * a caller has no icon of its own. It reads as this product's material instead of
+ * a generic glyph dropped into a dashed box.
+ */
+export function PageArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 96 72" className={className} aria-hidden focusable="false" fill="none"
+      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 17c9-4 18-4 27 1v38c-9-5-18-5-27-1V17Z" />
+      <path d="M87 17c-9-4-18-4-27 1v38c9-5 18-5 27-1V17Z" />
+      <path d="M36 18c4-2 8-2 12 0 4-2 8-2 12 0" />
+      <path d="M48 20v36" opacity="0.5" />
+      <path d="M18 26c3-1 6-1 9 0M18 34c3-1 6-1 9 0M69 26c3 1 6 1 9 0M69 34c3 1 6 1 9 0" opacity="0.55" />
+    </svg>
+  );
+}
+
 /* ------------------------------- toasts ------------------------------- */
 
 type Toast = { id: number; message: string; tone: 'info' | 'success' | 'error' };
@@ -150,10 +168,10 @@ export function Stat({ label, value, note, icon }: { label: string; value: React
   return (
     <div className="card px-4 py-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">{label}</p>
+        <p className="text-[11px] font-semibold text-ink-400">{label}</p>
         {icon && <span className="text-ink-400">{icon}</span>}
       </div>
-      <p className="mt-1 font-display text-2xl text-ink">{value}</p>
+      <p className="num mt-1 font-display text-2xl text-ink">{value}</p>
       {note && <p className="mt-0.5 text-xs text-ink-400">{note}</p>}
     </div>
   );
@@ -181,7 +199,7 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
 export function Empty({ icon, title, hint, action }: { icon?: ReactNode; title: string; hint?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-ink/15 bg-paper/60 px-6 py-10 text-center">
-      {icon && <div className="text-ink-400">{icon}</div>}
+      {icon ? <div className="text-ink-400">{icon}</div> : <PageArt className="h-14 w-16 text-ink-300" />}
       <p className="font-display text-lg text-ink">{title}</p>
       {hint && <p className="max-w-md text-sm text-ink-500">{hint}</p>}
       {action && <div className="mt-2">{action}</div>}

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Bookmark, ChevronRight, Flame, Search, Star } from 'lucide-react';
 import { cx, useToast } from '../ui';
+import { InkUnderline } from './marks';
 
 /* ------------------------------- headings ------------------------------- */
 
@@ -21,7 +22,9 @@ export function SectionTitle({
     <div className={cx('flex items-end justify-between gap-3', className)}>
       <div className="min-w-0">
         <h2 className="text-[22px] leading-tight sm:text-[26px]">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-sm text-ink-500">{subtitle}</p>}
+        {/* The one signature detail: a hand-drawn underline under each section title. */}
+        <InkUnderline className="ink-underline mt-0.5" width={72} />
+        {subtitle && <p className="mt-1 text-sm text-ink-500">{subtitle}</p>}
       </div>
       {action && (
         <button onClick={onAction} className="shrink-0 text-sm font-bold text-ink-500 transition hover:text-brand">
@@ -130,7 +133,7 @@ export function SearchField({
         className="w-full bg-transparent text-[15px] font-medium text-ink outline-none placeholder:text-ink-400"
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} className="text-[11px] font-bold uppercase tracking-wide text-ink-400 hover:text-ink">
+        <button type="button" onClick={() => onChange('')} className="text-[11px] font-bold text-ink-400 hover:text-ink">
           Clear
         </button>
       )}

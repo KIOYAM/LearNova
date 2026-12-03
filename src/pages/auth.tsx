@@ -83,7 +83,7 @@ export default function AuthPage({ onSignedIn, inviteToken, portal = null, initi
           <BrandTile size={50} />
           <div>
             <p className="font-display text-[24px] font-extrabold leading-none tracking-[-0.03em] text-white">Learnova</p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Read · practise · master</p>
+            <p className="mt-1 text-[10px] font-bold text-white/50">Read · practise · master</p>
           </div>
         </div>
         <h1 className="mt-20 max-w-[440px] text-balance text-[42px] font-extrabold leading-[1.06] tracking-[-0.04em] text-white">
@@ -185,7 +185,7 @@ export default function AuthPage({ onSignedIn, inviteToken, portal = null, initi
             </button>
           )}
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-brand">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-[11px] font-extrabold text-brand">
             {effectivePortal === 'student' ? <UserRound className="h-3.5 w-3.5" aria-hidden /> : effectivePortal === 'teacher' ? <Briefcase className="h-3.5 w-3.5" aria-hidden /> : <ShieldCheck className="h-3.5 w-3.5" aria-hidden />}
             {copy.title}
           </span>

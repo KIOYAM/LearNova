@@ -118,7 +118,7 @@ export default function MaterialsPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Personal library</p>
+          <p className="text-xs font-semibold text-ink-400">Personal library</p>
           <h1 className="mt-1 text-3xl">Materials</h1>
           <p className="mt-1 text-sm text-ink-500">Private files stay private until you share them with a specific classroom.</p>
         </div>

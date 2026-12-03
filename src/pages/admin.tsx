@@ -164,7 +164,7 @@ export default function AdminPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Platform administration</p>
+        <p className="text-xs font-semibold text-ink-400">Platform administration</p>
         <h1 className="mt-1 text-3xl">Users &amp; operations</h1>
         <p className="mt-1 text-sm text-ink-500">Role changes take effect on the server immediately. Suspending an account revokes its sessions.</p>
       </header>
@@ -306,7 +306,7 @@ export default function AdminPage() {
                         <p className="font-medium">{book.title}</p>
                         <p className="text-[11px] text-ink-400">{book.subject || 'General'} · {book.grade || 'Any grade'} · added {formatDate(book.created_at, false)}</p>
                       </td>
-                      <td className="text-xs text-ink-500">{book.owner}<span className="block text-[10px] uppercase tracking-wide text-ink-300">{book.owner_role}</span></td>
+                      <td className="text-xs text-ink-500">{book.owner}<span className="block text-[10px] text-ink-300">{book.owner_role}</span></td>
                       <td className="text-xs">{book.section_count}</td>
                       <td className="text-xs">{book.questions}</td>
                       <td>
@@ -377,7 +377,7 @@ export default function AdminPage() {
 
             {detail.data.capacity && (
               <div className="rounded-xl border border-ink/[0.07] p-3">
-                <p className="text-[12px] font-extrabold uppercase tracking-wider text-ink-400">Student licence</p>
+                <p className="text-[12px] font-extrabold text-ink-400">Student licence</p>
                 <p className="mt-1 text-sm">
                   <span className="font-bold">{detail.data.capacity.used}</span> of{' '}
                   <span className="font-bold">{detail.data.capacity.limit}</span> seats used
@@ -388,7 +388,7 @@ export default function AdminPage() {
             )}
 
             <div>
-              <p className="mb-1.5 text-[12px] font-extrabold uppercase tracking-wider text-ink-400">Sessions</p>
+              <p className="mb-1.5 text-[12px] font-extrabold text-ink-400">Sessions</p>
               {detail.data.sessions.length === 0 ? <p className="text-sm text-ink-400">No sessions.</p> : (
                 <ul className="space-y-1.5">
                   {detail.data.sessions.map(session => (
@@ -402,7 +402,7 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-[12px] font-extrabold uppercase tracking-wider text-ink-400">Classrooms</p>
+              <p className="mb-1.5 text-[12px] font-extrabold text-ink-400">Classrooms</p>
               {detail.data.classrooms.length === 0 ? <p className="text-sm text-ink-400">Not a classroom owner.</p> : (
                 <ul className="space-y-1.5">
                   {detail.data.classrooms.map(classroom => (
@@ -415,7 +415,7 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-ink-400">
+              <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-extrabold text-ink-400">
                 <SettingsIcon className="h-3.5 w-3.5" aria-hidden /> Recent activity
               </p>
               {events.loading && !events.data ? <Spinner label="Loading activity…" /> : events.error ? (

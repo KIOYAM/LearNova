@@ -198,7 +198,7 @@ function Shell() {
   const tabs = nav.slice(0, TAB_COUNT);
 
   const rail = (
-    <div className="flex h-full flex-col rounded-[26px] border border-ink/[0.06] bg-white p-3 shadow-card">
+    <div className="flex h-full flex-col rounded-[24px] border border-ink/[0.06] bg-white p-3 shadow-card">
       <button onClick={() => navigate('/')} className="flex items-center gap-2.5 px-2 py-2 text-left">
         <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-brand text-white">
           <MarkGlyph className="h-5 w-5" />
@@ -225,12 +225,12 @@ function Shell() {
 
       <button
         onClick={() => navigate('/plans')}
-        className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-[#062C86] p-3.5 text-left text-white"
+        className="relative mt-3 overflow-hidden rounded-2xl bg-brand p-4 text-left text-white"
       >
         <Crown className="absolute right-2.5 top-2.5 h-4 w-4 text-white/50" aria-hidden />
         <p className="text-[13px] font-extrabold">Go further</p>
         <p className="mt-0.5 text-[11px] leading-snug text-white/70">See the annual plan and free trial.</p>
-        <span className="mt-2 inline-block rounded-full bg-white/20 px-2 py-1 text-[10px] font-bold uppercase tracking-wide">View plans</span>
+        <span className="mt-2 inline-block rounded-[8px] bg-white/15 px-2 py-1 text-[11px] font-semibold">View plans</span>
       </button>
 
       <div className="mt-3 border-t border-ink/[0.06] pt-2.5">
@@ -238,7 +238,7 @@ function Shell() {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">{initials(user.name)}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-bold">{user.name}</p>
-            <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-ink-400">{user.role === 'admin' ? 'Platform admin' : user.role}</p>
+            <p className="truncate text-[11px] font-semibold capitalize text-ink-400">{user.role === 'admin' ? 'Platform admin' : user.role}</p>
           </div>
           <button onClick={signOut} aria-label="Sign out" className="rounded-full p-1.5 text-ink-400 transition hover:bg-paper hover:text-ink">
             <LogOut className="h-4 w-4" />
@@ -266,7 +266,7 @@ function Shell() {
 
                 <button
                   onClick={() => navigate('/explore')}
-                  className="hidden max-w-[320px] flex-1 items-center gap-2 rounded-full bg-white px-4 py-2.5 text-left text-[13px] font-semibold text-ink-400 shadow-card ring-1 ring-ink/[0.05] transition hover:text-ink lg:flex"
+                  className="hidden max-w-[320px] flex-1 items-center gap-2 rounded-[10px] bg-white px-4 py-2.5 text-left text-[13px] font-semibold text-ink-400 shadow-card ring-1 ring-ink/[0.05] transition-colors hover:text-ink lg:flex"
                 >
                   <Compass className="h-4 w-4" aria-hidden />
                   Explore classrooms, books and topics
@@ -365,7 +365,7 @@ function Shell() {
                         isActive ? 'bg-brand-soft text-brand' : 'text-ink-500 hover:text-ink',
                       )}
                     >
-                      <item.icon className={cx('h-[21px] w-[21px]', isActive && 'stroke-[2.4]')} aria-hidden />
+                      <item.icon className="h-[21px] w-[21px]" aria-hidden />
                       <span className={cx('text-[10px] leading-none', isActive ? 'font-extrabold' : 'font-bold')}>{item.short ?? item.label}</span>
                     </button>
                   );
@@ -405,7 +405,7 @@ function Shell() {
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-bold">{user.name}</p>
                 <p className="truncate text-[12px] text-ink-500">{user.email}</p>
-                <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-ink-400">{user.role === 'admin' ? 'Platform admin' : user.role}</p>
+                <p className="mt-0.5 text-[11px] font-semibold capitalize text-ink-400">{user.role === 'admin' ? 'Platform admin' : user.role}</p>
               </div>
             </div>
             <div className="mt-4 space-y-1.5">

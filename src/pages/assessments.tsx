@@ -41,7 +41,7 @@ function StudentAssessments() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Student</p>
+        <p className="text-xs font-semibold text-ink-400">Student</p>
         <h1 className="mt-1 text-3xl">Assessments</h1>
         <p className="mt-1 text-sm text-ink-500">Assigned to your classrooms. Start times, attempt limits and answer release are enforced by the server.</p>
       </header>
@@ -156,7 +156,7 @@ function TeacherAssessments() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Teaching</p>
+          <p className="text-xs font-semibold text-ink-400">Teaching</p>
           <h1 className="mt-1 text-3xl">Assessments</h1>
           <p className="mt-1 text-sm text-ink-500">Drafts, schedules and results. Open a classroom to create a new assessment.</p>
         </div>

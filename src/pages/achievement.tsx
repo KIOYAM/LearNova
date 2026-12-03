@@ -13,7 +13,7 @@ export default function AchievementPage({ id }: { id: string }) {
     <div className="flex min-h-screen flex-col items-center justify-center bg-ink px-4 py-10 text-white">
       <div className="mb-6 flex items-center gap-2">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand"><GraduationCap className="h-5 w-5" aria-hidden /></span>
-        <div><p className="font-display text-xl">Learnova</p><p className="text-[10px] uppercase tracking-[0.2em] text-white/45">Shared achievement</p></div>
+        <div><p className="font-display text-xl">Learnova</p><p className="text-[10px] text-white/45">Shared achievement</p></div>
       </div>
       {loading && !achievement ? <Spinner label="Opening the achievement…" /> : error ? (
         <Card className="w-full max-w-md p-6 text-center">
@@ -25,7 +25,7 @@ export default function AchievementPage({ id }: { id: string }) {
         <Card className="w-full max-w-md overflow-hidden">
           <div className="bg-gradient-to-br from-brand to-ink px-6 py-8 text-center text-white">
             <Trophy className="mx-auto h-10 w-10 text-accent" aria-hidden />
-            <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-white/50">{achievement.kind}</p>
+            <p className="mt-3 text-[11px] text-white/50">{achievement.kind}</p>
             <p className="mt-1 font-display text-2xl">{achievement.title}</p>
             {achievement.score !== null && <p className="mt-2 font-display text-4xl">{achievement.score}%</p>}
           </div>

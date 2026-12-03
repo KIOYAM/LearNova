@@ -61,7 +61,7 @@ export default function InvitePage({ token }: { token: string }) {
             </span>
             <div>
               <p className="font-display text-xl text-ink">Learnova</p>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-ink-400">Classroom invitation</p>
+              <p className="text-[10px] text-ink-400">Classroom invitation</p>
             </div>
           </div>
 

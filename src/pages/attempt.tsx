@@ -190,7 +190,7 @@ export default function AttemptPage({ id }: { id: string }) {
 
         <div className="space-y-3">
           <Card className="p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Questions</p>
+            <p className="text-[11px] font-semibold text-ink-400">Questions</p>
             <div className="mt-2 grid grid-cols-6 gap-1.5 lg:grid-cols-5" role="group" aria-label="Question navigator">
               {questions.map((item, index) => {
                 const isAnswered = answers[item.id] !== undefined;
@@ -228,7 +228,7 @@ function ResultView({ result }: { result: ResultPayload }) {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Result</p>
+        <p className="text-xs font-semibold text-ink-400">Result</p>
         <h1 className="mt-1 text-2xl sm:text-3xl">{attempt.title}</h1>
         <p className="mt-1 text-sm text-ink-500">{attempt.mode === 'learning' ? 'Learning mode' : 'Demo/Test mode'} · submitted {attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString() : ''}</p>
       </div>
@@ -237,21 +237,21 @@ function ResultView({ result }: { result: ResultPayload }) {
         <div className="bg-ink px-5 py-5 text-white">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-wider text-white/50">Score</p>
+              <p className="text-xs text-white/50">Score</p>
               <p className="font-display text-4xl">{attempt.score}<span className="text-xl text-white/60">/{attempt.maxScore}</span></p>
             </div>
             <div className="text-right">
               <Badge tone={attempt.passed ? 'good' : 'warn'}>{attempt.passed ? 'Pass mark reached' : 'Below pass mark'}</Badge>
-              <p className="mt-2 font-display text-2xl">{attempt.accuracy}%<span className="ml-1 text-xs font-sans uppercase tracking-wider text-white/50">accuracy</span></p>
+              <p className="mt-2 font-display text-2xl">{attempt.accuracy}%<span className="ml-1 text-xs font-sans text-white/50">accuracy</span></p>
             </div>
           </div>
           <div className="mt-4"><ProgressBar value={attempt.accuracy} tone={attempt.accuracy >= 50 ? 'good' : 'bad'} label="Accuracy" /></div>
         </div>
         <div className="grid grid-cols-2 divide-x divide-ink/10 sm:grid-cols-4">
-          <div className="p-4 text-center"><p className="font-display text-2xl text-good">{attempt.correct}</p><p className="text-[11px] uppercase tracking-wider text-ink-400">Correct</p></div>
-          <div className="p-4 text-center"><p className="font-display text-2xl text-bad">{attempt.wrong}</p><p className="text-[11px] uppercase tracking-wider text-ink-400">Incorrect</p></div>
-          <div className="p-4 text-center"><p className="font-display text-2xl text-ink-500">{attempt.unanswered}</p><p className="text-[11px] uppercase tracking-wider text-ink-400">Unanswered</p></div>
-          <div className="p-4 text-center"><p className="font-display text-2xl">{Math.max(1, Math.round(attempt.durationSeconds / 60))}<span className="ml-0.5 text-xs font-sans text-ink-400">min</span></p><p className="text-[11px] uppercase tracking-wider text-ink-400">Time taken</p></div>
+          <div className="p-4 text-center"><p className="font-display text-2xl text-good">{attempt.correct}</p><p className="text-[11px] text-ink-400">Correct</p></div>
+          <div className="p-4 text-center"><p className="font-display text-2xl text-bad">{attempt.wrong}</p><p className="text-[11px] text-ink-400">Incorrect</p></div>
+          <div className="p-4 text-center"><p className="font-display text-2xl text-ink-500">{attempt.unanswered}</p><p className="text-[11px] text-ink-400">Unanswered</p></div>
+          <div className="p-4 text-center"><p className="font-display text-2xl">{Math.max(1, Math.round(attempt.durationSeconds / 60))}<span className="ml-0.5 text-xs font-sans text-ink-400">min</span></p><p className="text-[11px] text-ink-400">Time taken</p></div>
         </div>
       </Card>
 
@@ -274,15 +274,15 @@ function ResultView({ result }: { result: ResultPayload }) {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-ink">{index + 1}. {item.prompt}</p>
-                      <p className="mt-1 text-[11px] uppercase tracking-wider text-ink-400">{item.chapter}</p>
+                      <p className="mt-1 text-[11px] text-ink-400">{item.chapter}</p>
                       <ul className="mt-2 space-y-1 text-sm">
                         {item.options.map((option, optionIndex) => (
                           <li key={optionIndex} className={cx('flex items-start gap-2 rounded-md px-2 py-1',
                             optionIndex === item.correctAnswer ? 'bg-good-soft text-good' : optionIndex === item.yourAnswer ? 'bg-bad-soft text-bad' : 'text-ink-600')}>
                             <span className="font-mono text-xs">{String.fromCharCode(65 + optionIndex)}</span>
                             <span className="flex-1">{option}</span>
-                            {optionIndex === item.correctAnswer && <span className="text-[10px] font-semibold uppercase">Correct</span>}
-                            {optionIndex === item.yourAnswer && optionIndex !== item.correctAnswer && <span className="text-[10px] font-semibold uppercase">Your answer</span>}
+                            {optionIndex === item.correctAnswer && <span className="text-[10px] font-semibold">Correct</span>}
+                            {optionIndex === item.yourAnswer && optionIndex !== item.correctAnswer && <span className="text-[10px] font-semibold">Your answer</span>}
                           </li>
                         ))}
                       </ul>

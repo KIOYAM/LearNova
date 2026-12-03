@@ -81,7 +81,7 @@ export default function Welcome({ onDone, onSignIn }: Props) {
         </div>
 
         <div className="mt-6">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/70">
             <MarkGlyph className="h-3.5 w-3.5 text-white/80" /> Learnova
           </span>
           <h1 className="mt-4 text-balance text-[34px] font-extrabold leading-[1.08] tracking-[-0.035em] text-white sm:text-[40px]">
@@ -92,7 +92,7 @@ export default function Welcome({ onDone, onSignIn }: Props) {
 
         <button
           onClick={onDone}
-          className="mt-8 w-full rounded-full bg-[#E4F87C] py-4 text-[15px] font-extrabold uppercase tracking-[0.08em] text-[#2A1650] shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)] transition active:scale-[0.99]"
+          className="mt-8 w-full rounded-full bg-[#E4F87C] py-4 text-[15px] font-extrabold text-[#2A1650] shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)] transition active:scale-[0.99]"
         >
           Get started
         </button>

@@ -207,13 +207,13 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                 <BookStack3D className="absolute inset-0" />
                 <div className="absolute left-4 top-4">
                   <Glass radius={18} padding="8px 12px" mode="prominent">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">Question bank</p>
+                    <p className="text-[11px] font-bold text-white/70">Question bank</p>
                     <p className="text-[13px] font-extrabold text-white">10 approved · 0 drafts</p>
                   </Glass>
                 </div>
                 <div className="absolute bottom-4 right-4">
                   <Glass radius={18} padding="8px 12px" mode="prominent">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">Attempt review</p>
+                    <p className="text-[11px] font-bold text-white/70">Attempt review</p>
                     <p className="text-[13px] font-extrabold text-white">2 / 5 · 40%</p>
                   </Glass>
                 </div>
@@ -240,7 +240,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
             ].map(item => (
               <div key={item.label} className="bg-white px-4 py-5 text-center">
                 <p className="font-display text-[26px] font-extrabold text-ink"><Counter value={item.value} /></p>
-                <p className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-400">{item.label}</p>
+                <p className="mt-0.5 text-[11px] font-bold text-ink-400">{item.label}</p>
               </div>
             ))}
           </div>
@@ -249,7 +249,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
 
       <section id="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
         <Reveal>
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-brand">What it does</p>
+          <p className="text-[12px] font-bold text-brand">What it does</p>
           <h2 className="mt-2 max-w-[24ch] font-display text-[30px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[40px]">
             Everything between &ldquo;here is a book&rdquo; and &ldquo;here is the result&rdquo;.
           </h2>
@@ -277,7 +277,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#8FB4FF]">How it works</p>
+                <p className="text-[12px] font-bold text-[#8FB4FF]">How it works</p>
                 <h2 className="mt-2 max-w-[22ch] font-display text-[30px] font-extrabold leading-tight sm:text-[40px]">Three steps, one loop.</h2>
               </div>
               <p className="max-w-[38ch] text-[14px] leading-relaxed text-white/60">
@@ -302,7 +302,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
 
       <section id="roles" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
         <Reveal>
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-brand">Built for three people</p>
+          <p className="text-[12px] font-bold text-brand">Built for three people</p>
           <h2 className="mt-2 max-w-[26ch] font-display text-[30px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[40px]">
             Same platform, three very different jobs.
           </h2>
@@ -337,7 +337,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
             <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/15 blur-2xl" aria-hidden />
             <div className="relative grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
               <div>
-                <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] text-white/70">
+                <div className="flex items-center gap-2 text-[12px] font-bold text-white/70">
                   <Smartphone className="h-4 w-4" aria-hidden /> Learnova for Android
                 </div>
                 <h2 className="mt-3 max-w-[24ch] font-display text-[28px] font-extrabold leading-tight sm:text-[36px]">
@@ -384,7 +384,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                     </div>
                     <div className="space-y-2 px-3 pb-3 pt-2">
                       <div className="rounded-xl bg-white p-2.5 shadow-sm">
-                        <p className="text-[8px] font-bold uppercase tracking-wide text-ink-400">Open now</p>
+                        <p className="text-[8px] font-bold text-ink-400">Open now</p>
                         <p className="mt-0.5 text-[11px] font-extrabold leading-tight text-ink">Algebra Practice</p>
                         <div className="mt-1.5 flex items-center gap-1">
                           <span className="h-1.5 flex-1 rounded-full bg-brand" />
@@ -392,7 +392,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                         </div>
                       </div>
                       <div className="rounded-xl bg-white p-2.5 shadow-sm">
-                        <p className="text-[8px] font-bold uppercase tracking-wide text-ink-400">Question 3 of 5</p>
+                        <p className="text-[8px] font-bold text-ink-400">Question 3 of 5</p>
                         <p className="mt-0.5 text-[9.5px] font-semibold leading-snug text-ink">Factor x² − 9</p>
                         <div className="mt-1.5 space-y-1">
                           <div className="rounded-md bg-good-soft px-1.5 py-1 text-[8px] font-bold text-good">A · (x−3)(x+3)</div>
@@ -400,7 +400,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                         </div>
                       </div>
                       <div className="flex items-center justify-between rounded-xl bg-ink px-2.5 py-2">
-                        <p className="text-[8px] font-bold uppercase tracking-wide text-white/50">Score</p>
+                        <p className="text-[8px] font-bold text-white/50">Score</p>
                         <p className="text-[12px] font-extrabold text-white">2/5</p>
                       </div>
                     </div>

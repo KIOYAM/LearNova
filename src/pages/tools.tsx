@@ -10,7 +10,7 @@ export default function ToolsPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Learning support</p>
+        <p className="text-xs font-semibold text-ink-400">Learning support</p>
         <h1 className="mt-1 text-3xl">Study tools</h1>
         <p className="mt-1 text-sm text-ink-500">Grounded tutoring, an adaptive study plan and spaced review built from your own answers.</p>
       </header>

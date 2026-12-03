@@ -47,7 +47,7 @@ export default function ClassroomsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">{canCreate ? 'Teaching' : 'Learning'}</p>
+          <p className="text-xs font-semibold text-ink-400">{canCreate ? 'Teaching' : 'Learning'}</p>
           <h1 className="mt-1 text-3xl">Classrooms</h1>
           <p className="mt-1 text-sm text-ink-500">{canCreate ? 'Create classrooms, organise rooms and invite your students.' : 'Classrooms you are enrolled in.'}</p>
         </div>

@@ -107,7 +107,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Account</p>
+        <p className="text-xs font-semibold text-ink-400">Account</p>
         <h1 className="mt-1 text-3xl">Settings</h1>
         <p className="mt-1 text-sm text-ink-500">Your profile, AI provider keys and study reminders.</p>
       </header>

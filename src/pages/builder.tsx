@@ -374,10 +374,10 @@ export default function BuilderPage({ id }: { id: string }) {
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Score</p><p className="text-[15px] font-extrabold">{review.data.attempt.score}/{review.data.attempt.maxScore}</p></div>
-              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Accuracy</p><p className="text-[15px] font-extrabold">{review.data.attempt.accuracy}%</p></div>
-              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Correct</p><p className="text-[15px] font-extrabold text-good">{review.data.attempt.correct}</p></div>
-              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Unanswered</p><p className="text-[15px] font-extrabold text-ink-400">{review.data.attempt.unanswered}</p></div>
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold text-ink-400">Score</p><p className="text-[15px] font-extrabold">{review.data.attempt.score}/{review.data.attempt.maxScore}</p></div>
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold text-ink-400">Accuracy</p><p className="text-[15px] font-extrabold">{review.data.attempt.accuracy}%</p></div>
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold text-ink-400">Correct</p><p className="text-[15px] font-extrabold text-good">{review.data.attempt.correct}</p></div>
+              <div className="rounded-xl bg-paper px-3 py-2"><p className="text-[10px] font-bold text-ink-400">Unanswered</p><p className="text-[15px] font-extrabold text-ink-400">{review.data.attempt.unanswered}</p></div>
             </div>
             <p className="text-[12px] text-ink-400">
               {review.data.attempt.email} · attempt {review.data.attempt.attemptNumber} · {review.data.attempt.submittedAt ? formatDate(review.data.attempt.submittedAt) : 'not submitted'}

@@ -56,7 +56,7 @@ function StudentHome() {
     <div className="animate-fade-up pb-24 lg:pb-6">
       <header className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-400">{todayLabel()}</p>
+          <p className="text-[12px] font-bold text-ink-400">{todayLabel()}</p>
           <h1 className="mt-1 text-[30px] leading-tight sm:text-[34px]">
             {greeting()}, {user.name.split(' ')[0]}
           </h1>
@@ -74,7 +74,7 @@ function StudentHome() {
           <Target className="h-5 w-5 text-accent" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#B4693B]">First for today</span>
+          <span className="block text-[10px] font-extrabold text-[#B4693B]">First for today</span>
           <span className="block text-[15px] font-bold text-ink">{streak > 0 ? `Keep your ${streak}-day streak alive` : 'Start a streak'}</span>
         </span>
         <ChevronRight className="h-5 w-5 shrink-0 text-[#B4693B]" aria-hidden />
@@ -85,7 +85,7 @@ function StudentHome() {
         <GrainWash />
         <div className="relative z-10 flex min-h-[192px] items-center justify-between gap-3 p-5 sm:p-6">
           <div className="relative z-10 min-w-0 flex-1 pr-1">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-white/70">
+            <p className="text-[11px] font-extrabold text-white/70">
               {next ? (live.length ? 'Open right now' : 'Coming up') : 'Daily read'}
             </p>
             <h2 className="mt-1.5 line-clamp-3 text-[26px] font-extrabold leading-[1.08] tracking-[-0.035em] text-white sm:text-[30px]">
@@ -323,7 +323,7 @@ function TeacherHome() {
     <div className="animate-fade-up space-y-6 pb-24 lg:pb-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-400">{todayLabel()}</p>
+          <p className="text-[12px] font-bold text-ink-400">{todayLabel()}</p>
           <h1 className="mt-1 text-[30px] leading-tight sm:text-[34px]">{greeting()}, {user.name.split(' ')[0]}</h1>
           <p className="mt-1 text-sm text-ink-500">Run your classrooms, publish material and review learner performance.</p>
         </div>
@@ -437,7 +437,7 @@ function AdminHome() {
     <div className="animate-fade-up space-y-6 pb-24 lg:pb-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-400">Platform administration</p>
+          <p className="text-[12px] font-bold text-ink-400">Platform administration</p>
           <h1 className="mt-1 text-[30px] leading-tight sm:text-[34px]">Platform overview</h1>
           <p className="mt-1 text-sm text-ink-500">Operational health, account activity and the audit trail.</p>
         </div>
