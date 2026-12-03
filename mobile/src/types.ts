@@ -137,4 +137,10 @@ export type AdminOverview = {
   topClassrooms: Array<{ id: string; name: string; owner: string; students: number; attempts: number }>;
 };
 
-export type AdminUser = { id: string; name: string; email: string; role: string; status: string; classrooms: number; attempts: number };
+export type AdminUser = { id: string; name: string; email: string; role: string; status: string; classrooms: number; attempts: number; student_limit: number | null };
+
+export type Book = { id: string; title: string; subject: string; grade: string; section_count: number; questions: number; publish_status: string; visibility: string };
+
+export type BookSection = { idx: number; title: string; page_no: number | null; length: number; preview: string };
+
+export type BookSectionFull = { idx: number; title: string; text: string; page_no: number | null };

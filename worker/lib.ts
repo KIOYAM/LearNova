@@ -8,6 +8,11 @@ export type Env = {
   ALLOW_SEED?: string;
   SEED_TOKEN?: string;
   APP_ORIGIN?: string;
+  // Public Android build, served to the landing page so a new APK can go live without a
+  // front-end rebuild. All three are optional: unset means "no build published yet".
+  ANDROID_APK_URL?: string;
+  ANDROID_APK_VERSION?: string;
+  ANDROID_APK_BYTES?: string;
 };
 
 export type Role = 'admin' | 'teacher' | 'student';

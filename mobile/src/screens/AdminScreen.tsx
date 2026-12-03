@@ -3,11 +3,14 @@ import { Alert, View } from 'react-native';
 import { api } from '../api';
 import { colors } from '../theme';
 import type { AdminOverview, AdminUser } from '../types';
+
+type Limits = { defaultStudentLimit: number };
 import { Badge, Button, Card, Field, Header, Loader, Notice, Row, Screen, Stat, T } from '../ui';
 
 export default function AdminScreen() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [limits, setLimits] = useState<Limits | null>(null);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -15,12 +18,14 @@ export default function AdminScreen() {
   const load = useCallback(async (search = '') => {
     setLoading(true);
     try {
-      const [people, summary] = await Promise.all([
+      const [people, summary, platformLimits] = await Promise.all([
         api.get<{ users: AdminUser[] }>('/api/admin/users' + (search ? '?q=' + encodeURIComponent(search) : '')),
         api.get<AdminOverview>('/api/admin/overview'),
+        api.get<Limits>('/api/limits').catch(() => null),
       ]);
       setUsers(people.users);
       setOverview(summary);
+      setLimits(platformLimits);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load accounts.');
@@ -63,10 +68,13 @@ export default function AdminScreen() {
       <Header title="Accounts" subtitle="Platform-wide user administration." right={<Badge tone="warn">Admin</Badge>} />
       {error ? <Notice>{error}</Notice> : null}
       {overview ? (
-        <Row style={{ marginBottom: 12 }}>
-          <Stat label="Accounts" value={overview.users.total} note={overview.users.suspended + ' suspended'} />
-          <Stat label="Classrooms" value={overview.classrooms} note={overview.tests + ' assessments'} />
-        </Row>
+        <>
+          <Row style={{ marginBottom: 12 }}>
+            <Stat label="Accounts" value={overview.users.total} note={overview.users.suspended + ' suspended'} />
+            <Stat label="Classrooms" value={overview.classrooms} note={overview.tests + ' assessments'} />
+          </Row>
+          {limits ? <T variant="small" style={{ marginBottom: 12, color: colors.inkFaint }}>Default student limit per teacher: {limits.defaultStudentLimit}</T> : null}
+        </>
       ) : null}
       <Row style={{ marginBottom: 4 }}>
         <View style={{ flex: 1 }}>
@@ -85,6 +93,11 @@ export default function AdminScreen() {
               <T variant="h3">{user.name}</T>
               <T variant="small" style={{ marginTop: 2 }}>{user.email}</T>
               <T variant="small" style={{ marginTop: 2, color: colors.inkFaint }}>{user.classrooms} classrooms · {user.attempts} attempts</T>
+              {user.role === 'teacher' ? (
+                <T variant="small" style={{ marginTop: 2, color: colors.inkFaint }}>
+                  Student seats: {user.student_limit ?? limits?.defaultStudentLimit ?? '—'}{user.student_limit === null ? ' (platform default)' : ' (override)'}
+                </T>
+              ) : null}
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
               <Badge tone={user.role === 'admin' ? 'warn' : user.role === 'teacher' ? 'brand' : 'neutral'}>{user.role}</Badge>

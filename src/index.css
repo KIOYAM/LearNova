@@ -127,3 +127,30 @@
 @media print {
   .no-print { display: none !important; }
 }
+
+/* Landing page motion: one reveal transition, two ambient floats. Everything is
+   disabled when the visitor asks for reduced motion. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1), transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@keyframes ln-float-slow {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-12px) rotate(1.5deg); }
+}
+@keyframes ln-float-slower {
+  0%, 100% { transform: translateY(0) rotate(1deg); }
+  50% { transform: translateY(10px) rotate(-1deg); }
+}
+.animate-float-slow { animation: ln-float-slow 7s ease-in-out infinite; }
+.animate-float-slower { animation: ln-float-slower 9s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .animate-float-slow, .animate-float-slower { animation: none; }
+}

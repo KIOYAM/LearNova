@@ -6,6 +6,7 @@ import { api, clearSession, restoreSession } from './src/api';
 import type { Bootstrap, User } from './src/types';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
+import ExploreScreen from './src/screens/ExploreScreen';
 import AttemptScreen from './src/screens/AttemptScreen';
 import { ClassDetailScreen, ClassesScreen } from './src/screens/ClassesScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
@@ -13,7 +14,7 @@ import AdminScreen from './src/screens/AdminScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import { colors, radius } from './src/theme';
 
-type Tab = 'home' | 'classes' | 'review' | 'admin' | 'settings';
+type Tab = 'home' | 'explore' | 'classes' | 'review' | 'admin' | 'settings';
 type Overlay = { kind: 'attempt'; id: string } | { kind: 'class'; id: string };
 
 export default function App() {
@@ -97,8 +98,8 @@ function Root() {
   const tabs: Array<{ key: Tab; label: string }> = user.role === 'admin'
     ? [{ key: 'home', label: 'Home' }, { key: 'admin', label: 'Accounts' }, { key: 'settings', label: 'Settings' }]
     : user.role === 'teacher'
-      ? [{ key: 'home', label: 'Home' }, { key: 'classes', label: 'Classes' }, { key: 'settings', label: 'Settings' }]
-      : [{ key: 'home', label: 'Home' }, { key: 'classes', label: 'Classes' }, { key: 'review', label: 'Review' }, { key: 'settings', label: 'Settings' }];
+      ? [{ key: 'home', label: 'Home' }, { key: 'explore', label: 'Explore' }, { key: 'classes', label: 'Classes' }, { key: 'settings', label: 'Settings' }]
+      : [{ key: 'home', label: 'Home' }, { key: 'explore', label: 'Explore' }, { key: 'classes', label: 'Classes' }, { key: 'review', label: 'Review' }, { key: 'settings', label: 'Settings' }];
 
   return (
     <SafeAreaView style={styles.app} edges={['top', 'bottom']}>
@@ -114,6 +115,7 @@ function Root() {
             onOpenAdmin={() => setTab('admin')}
           />
         ) : null}
+        {tab === 'explore' ? <ExploreScreen /> : null}
         {tab === 'classes' ? <ClassesScreen user={user} onOpenClass={id => setOverlay({ kind: 'class', id })} /> : null}
         {tab === 'review' ? <ReviewScreen /> : null}
         {tab === 'admin' ? <AdminScreen /> : null}

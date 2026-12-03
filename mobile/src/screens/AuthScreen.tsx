@@ -11,6 +11,7 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState<'student' | 'teacher'>('student');
+  const [portal, setPortal] = useState<'student' | 'teacher' | 'admin'>('student');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,8 +22,8 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
     if (password.length < 8) { setError('Passwords must be at least 8 characters.'); return; }
     setBusy(true);
     try {
-      if (mode === 'login') await login(normalizeBase(base), email, password);
-      else await register(normalizeBase(base), name, email, password, role);
+      if (mode === 'login') await login(normalizeBase(base), email, password, portal);
+      else await register(normalizeBase(base), name, email, password, role, role);
       onDone();
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not sign in.');
@@ -58,6 +59,19 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
         ) : null}
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@school.edu" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry placeholder="At least 8 characters" />
+
+        {mode === 'login' ? (
+          <View style={{ marginBottom: space.md }}>
+            <Text style={styles.fieldLabel}>Sign in as</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(['student', 'teacher', 'admin'] as const).map(option => (
+                <Pressable key={option} onPress={() => setPortal(option)} style={[styles.chip, portal === option && styles.chipActive]} accessibilityRole="radio" accessibilityState={{ checked: portal === option }}>
+                  <Text style={{ color: portal === option ? colors.brand : colors.inkSoft, fontWeight: '600', fontSize: 12, textTransform: 'capitalize' }}>{option}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         {mode === 'register' ? (
           <View style={{ marginBottom: space.md }}>

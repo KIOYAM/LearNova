@@ -28,7 +28,7 @@ import InvitePage from './pages/invite';
 import AchievementPage from './pages/achievement';
 import ExplorePage from './pages/explore';
 import PlansPage from './pages/plans';
-import Welcome from './pages/welcome';
+import Landing from './pages/landing';
 
 type NavItem = { label: string; path: string; icon: typeof Home; short?: string };
 
@@ -86,9 +86,6 @@ function Shell() {
   const [bellOpen, setBellOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [stage, setStage] = useState<'welcome' | 'auth'>(() => {
-    try { return localStorage.getItem('learnova.onboarded') === '1' ? 'auth' : 'welcome'; } catch { return 'auth'; }
-  });
 
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
     if (to === window.location.pathname + window.location.search) return;
@@ -138,7 +135,6 @@ function Shell() {
     setBootstrap(null);
     setNotifications([]);
     setAccountOpen(false);
-    setStage('auth');
     navigate('/');
   }
 
@@ -154,18 +150,21 @@ function Shell() {
     }
   }
 
-  function finishWelcome() {
-    try { localStorage.setItem('learnova.onboarded', '1'); } catch { /* private mode */ }
-    setStage('auth');
-  }
-
   if (!ready) return <Splash />;
 
   if (publicKey === 'achievement' && parts[1]) return <AchievementPage id={parts[1]} />;
 
   if (!user) {
-    if (publicKey !== 'invite' && !entrance && stage === 'welcome') {
-      return <Welcome onDone={finishWelcome} onSignIn={finishWelcome} />;
+    // The signed-out front door is the marketing landing page; /login/* and /join/* keep
+    // their role-specific entrances so deep links and invites still work.
+    const authPath = parts[0] === 'login' || parts[0] === 'join';
+    if (!authPath && publicKey !== 'invite') {
+      return (
+        <Landing
+          onStart={() => navigate('/join/student')}
+          onSignIn={() => navigate('/login/student')}
+        />
+      );
     }
     return (
       <AuthPage

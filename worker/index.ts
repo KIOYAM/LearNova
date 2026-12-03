@@ -30,6 +30,22 @@ app.use('/api/*', async (c, next) => {
 
 app.get('/api/health', c => c.json({ ok: true, service: 'learnova', time: new Date().toISOString() }));
 
+// Public Android build descriptor for the landing page. Values come from deployment
+// configuration (ANDROID_APK_URL / _VERSION / _BYTES), so publishing a new APK never needs
+// a front-end release; with no URL configured the landing page hides the download button.
+app.get('/api/public/app', c => {
+  const url = (c.env.ANDROID_APK_URL ?? '').trim();
+  if (!url) return c.json({ android: null });
+  const bytes = Number(c.env.ANDROID_APK_BYTES ?? '');
+  return c.json({
+    android: {
+      url,
+      version: (c.env.ANDROID_APK_VERSION ?? '1.0.0').trim(),
+      sizeBytes: Number.isFinite(bytes) && bytes > 0 ? bytes : undefined,
+    },
+  });
+});
+
 app.route('/api', authRoutes);
 app.route('/api', classroomRoutes);
 app.route('/api', materialRoutes);

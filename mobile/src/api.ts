@@ -100,21 +100,19 @@ export const api = {
   del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
 
-export async function login(base: string, email: string, password: string) {
+export async function login(base: string, email: string, password: string, portal: 'student' | 'teacher' | 'admin' = 'student') {
   baseUrl = normalizeBase(base);
   const result = await request<{ token: string; user: import('./types').User }>('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email: email.trim(), password }),
+    method: 'POST', body: JSON.stringify({ email: email.trim(), password, portal }),
   });
   await saveSession(baseUrl, result.token);
   return result;
 }
 
-export async function register(base: string, name: string, email: string, password: string, role: 'student' | 'teacher') {
+export async function register(base: string, name: string, email: string, password: string, role: 'student' | 'teacher', portal: 'student' | 'teacher' | 'admin' = role) {
   baseUrl = normalizeBase(base);
   const result = await request<{ token: string; user: import('./types').User }>('/api/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({ name: name.trim(), email: email.trim(), password, role }),
+    method: 'POST', body: JSON.stringify({ name: name.trim(), email: email.trim(), password, role, portal }),
   });
   await saveSession(baseUrl, result.token);
   return result;
