@@ -2,7 +2,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
-import { AlertCircle, CheckCircle2, Info, Loader2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Info, Loader2, X } from 'lucide-react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -155,6 +155,25 @@ export function Stat({ label, value, note, icon }: { label: string; value: React
       </div>
       <p className="mt-1 font-display text-2xl text-ink">{value}</p>
       {note && <p className="mt-0.5 text-xs text-ink-400">{note}</p>}
+    </div>
+  );
+}
+
+/**
+ * Shared server-side pager for paginated tables and activity feeds. The API reports
+ * `page`/`pages`, so a list that fits on one page renders nothing instead of dead
+ * controls. Kept in one place so accounts, books, audit events and per-account
+ * activity all page the same way.
+ */
+export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] px-4 py-2.5 text-xs text-ink-500">
+      <span>Page {page} of {pages}</span>
+      <div className="flex gap-1.5">
+        <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft className="h-3.5 w-3.5" aria-hidden /> Prev</Button>
+        <Button size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next <ChevronRight className="h-3.5 w-3.5" aria-hidden /></Button>
+      </div>
     </div>
   );
 }

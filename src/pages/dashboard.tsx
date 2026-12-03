@@ -12,7 +12,7 @@ import { useRouter } from '../lib/router';
 import { greeting, streakFromDates, todayLabel } from '../lib/streak';
 import { useUser } from '../lib/user';
 import type { Assessment, ClassroomSummary, ProgressResponse, Question, TestRow } from '../lib/types';
-import { Badge, Button, Card, CardHead, Empty, ProgressBar, Spinner, Stat, cx, formatDate, phaseTone, plural, relative } from '../ui';
+import { Badge, Button, Card, CardHead, Empty, Pager, ProgressBar, Spinner, Stat, cx, formatDate, phaseTone, plural, relative } from '../ui';
 
 export default function Dashboard() {
   const user = useUser();
@@ -424,6 +424,13 @@ function AdminHome() {
     recentAudit: Array<{ id: string; action: string; entity_type: string; detail: string; created_at: string; actor: string | null }>;
     topClassrooms: Array<{ id: string; name: string; owner: string; students: number; attempts: number }>;
   }>('/api/admin/overview'), []);
+  // The overview returns a preview of the trail; the audit feed itself is read page
+  // by page from the same table the Audit log tab uses.
+  const [auditPage, setAuditPage] = useState(1);
+  const audit = useAsync(() => api.get<{
+    events: Array<{ id: string; action: string; entity_type: string; detail: string; created_at: string; actor: string | null }>;
+    page: number; pages: number; total: number;
+  }>('/api/admin/audit?page=' + auditPage), [auditPage]);
 
   const data = overview.data;
   return (
@@ -467,11 +474,16 @@ function AdminHome() {
             </Card>
 
             <Card>
-              <CardHead title="Recent audit events" subtitle="Sensitive actions are logged without secrets" />
+              <CardHead title="Recent audit events" subtitle="Sensitive actions are logged without secrets"
+                action={<Button size="sm" variant="ghost" onClick={() => navigate('/admin')}>Full audit log</Button>} />
               <div className="p-4 sm:p-5">
-                {data.recentAudit.length === 0 ? <p className="text-sm text-ink-400">No audit events yet.</p> : (
+                {audit.loading && !audit.data ? <Spinner label="Loading audit events…" /> : audit.error ? (
+                  <p className="text-sm text-bad">{audit.error}</p>
+                ) : (audit.data?.events.length ?? 0) === 0 ? (
+                  <p className="text-sm text-ink-400">No audit events yet.</p>
+                ) : (
                   <ul className="space-y-2.5">
-                    {data.recentAudit.slice(0, 7).map(event => (
+                    {audit.data!.events.map(event => (
                       <li key={event.id} className="text-sm">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[11px] text-brand">{event.action}</span>
@@ -483,6 +495,7 @@ function AdminHome() {
                   </ul>
                 )}
               </div>
+              {audit.data && <Pager page={audit.data.page} pages={audit.data.pages} onPage={setAuditPage} />}
             </Card>
           </div>
         </>

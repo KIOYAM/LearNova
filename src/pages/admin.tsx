@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  Activity, BookOpen, ChevronLeft, ChevronRight, Library, Search, Settings as SettingsIcon, ShieldAlert, ShieldCheck, Users,
+  Activity, BookOpen, Library, Search, Settings as SettingsIcon, ShieldAlert, ShieldCheck, Users,
 } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 import { useAsync } from '../lib/hooks';
 import type { AdminBook, AdminSetting } from '../lib/types';
-import { Badge, Button, Card, CardHead, Empty, Input, Modal, Select, Spinner, Tabs, Stat, TableScrollHint, formatDate, plural, relative, useToast } from '../ui';
+import { Badge, Button, Card, CardHead, Empty, Input, Modal, Pager, Select, Spinner, Tabs, Stat, TableScrollHint, formatDate, plural, relative, useToast } from '../ui';
 
 type AdminUser = {
   id: string; email: string; name: string; role: string; status: string; created_at: string;
@@ -24,14 +24,17 @@ type Overview = {
 
 type AccountPage = { users: AdminUser[]; page: number; pages: number; total: number; pageSize: number };
 type AuditPage = { events: Array<{ id: string; action: string; entity_type: string; entity_id: string; detail: string; created_at: string; actor: string | null }>; page: number; pages: number; total: number };
+/** One page of a single account's audit events (the drill-down modal's activity list). */
+type UserEvents = { events: Array<{ id: string; action: string; entity_type: string; entity_id: string; detail: string; created_at: string }>; page: number; pages: number; total: number };
 type BookPage = { books: AdminBook[]; page: number; pages: number; total: number };
 type UserDetail = {
   user: AdminUser;
   capacity: { limit: number; override: number | null; used: number; pending: number; remaining: number; source: string } | null;
   sessions: Array<{ id: string; created_at: string; expires_at: string; active: boolean }>;
   classrooms: Array<{ id: string; name: string; students: number; created_at: string }>;
-  events: Array<{ id: string; action: string; detail: string; created_at: string }>;
 };
+
+type UserEventsPage = UserEvents | null;
 
 /** JSON settings (profession categories) are edited as a comma-separated list. */
 function displayValue(setting: AdminSetting): string {
@@ -42,19 +45,6 @@ function displayValue(setting: AdminSetting): string {
   } catch {
     return setting.value;
   }
-}
-
-function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
-  if (pages <= 1) return null;
-  return (
-    <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] px-4 py-2.5 text-xs text-ink-500">
-      <span>Page {page} of {pages}</span>
-      <div className="flex gap-1.5">
-        <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft className="h-3.5 w-3.5" aria-hidden /> Prev</Button>
-        <Button size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next <ChevronRight className="h-3.5 w-3.5" aria-hidden /></Button>
-      </div>
-    </div>
-  );
 }
 
 /**
@@ -86,6 +76,8 @@ export default function AdminPage() {
   const [accountPage, setAccountPage] = useState(1);
   const [busyId, setBusyId] = useState('');
   const [detailId, setDetailId] = useState<string | null>(null);
+  // The modal's activity list is paged separately so older events stay reachable.
+  const [eventPage, setEventPage] = useState(1);
 
   // Books queue and audit paging.
   const [bookStatus, setBookStatus] = useState('all');
@@ -102,6 +94,7 @@ export default function AdminPage() {
     return api.get<AccountPage>('/api/admin/users?' + params.toString());
   }, [query, roleFilter, statusFilter, accountPage]);
   const detail = useAsync(() => (detailId ? api.get<UserDetail>('/api/admin/users/' + detailId) : Promise.resolve(null)), [detailId]);
+  const events = useAsync<UserEventsPage>(() => (detailId ? api.get<UserEvents>('/api/admin/users/' + detailId + '/events?page=' + eventPage) : Promise.resolve(null)), [detailId, eventPage]);
   const audit = useAsync(() => api.get<AuditPage>('/api/admin/audit?page=' + auditPage), [auditPage]);
   const settings = useAsync(() => api.get<{ settings: AdminSetting[] }>('/api/admin/settings'), []);
   const books = useAsync(() => api.get<BookPage>('/api/admin/books?status=' + bookStatus + '&page=' + bookPage), [bookStatus, bookPage]);
@@ -222,7 +215,7 @@ export default function AdminPage() {
                 {users.loading && !users.data ? <tr><td colSpan={6}><Spinner /></td></tr> : (users.data?.users ?? []).map(user => (
                   <tr key={user.id}>
                     <td>
-                      <button onClick={() => setDetailId(user.id)} className="text-left font-medium text-ink hover:text-brand">{user.name}</button>
+                      <button onClick={() => { setDetailId(user.id); setEventPage(1); }} className="text-left font-medium text-ink hover:text-brand">{user.name}</button>
                       <p className="text-xs text-ink-400">{user.email}</p>
                       <p className="text-[11px] text-ink-400">
                         {user.profession ? user.profession + ' · ' : ''}{plural(user.classrooms, 'classroom')} · {plural(user.attempts, 'submission')}
@@ -425,15 +418,22 @@ export default function AdminPage() {
               <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-ink-400">
                 <SettingsIcon className="h-3.5 w-3.5" aria-hidden /> Recent activity
               </p>
-              {detail.data.events.length === 0 ? <p className="text-sm text-ink-400">No recorded actions.</p> : (
-                <ul className="divide-y divide-ink/5">
-                  {detail.data.events.map(event => (
-                    <li key={event.id} className="flex items-center justify-between gap-2 py-1.5 text-xs">
-                      <span className="font-mono text-[11px] text-brand">{event.action}</span>
-                      <span className="text-ink-400">{relative(event.created_at)}</span>
-                    </li>
-                  ))}
-                </ul>
+              {events.loading && !events.data ? <Spinner label="Loading activity…" /> : events.error ? (
+                <p className="text-sm text-bad">{events.error}</p>
+              ) : (events.data?.events.length ?? 0) === 0 ? (
+                <p className="text-sm text-ink-400">No recorded actions.</p>
+              ) : (
+                <>
+                  <ul className="divide-y divide-ink/5">
+                    {events.data!.events.map(event => (
+                      <li key={event.id} className="flex items-center justify-between gap-2 py-1.5 text-xs">
+                        <span className="font-mono text-[11px] text-brand">{event.action}</span>
+                        <span className="text-ink-400">{relative(event.created_at)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Pager page={events.data!.page} pages={events.data!.pages} onPage={setEventPage} />
+                </>
               )}
             </div>
           </div>

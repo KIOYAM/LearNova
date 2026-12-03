@@ -130,6 +130,26 @@ admin.get('/admin/users/:id', async c => {
   });
 });
 
+/**
+ * Paged activity for one account. The drill-down modal previously showed only the
+ * newest 12 rows with no way to reach older ones; this endpoint pages that list
+ * with the platform's `audit_page_size` setting.
+ */
+admin.get('/admin/users/:id/events', async c => {
+  requireRole(c, 'admin');
+  const id = c.req.param('id');
+  const pageSize = intSetting(await loadPlatformSettings(c), 'audit_page_size');
+  const totalRow = await one<{ n: number }>(c, 'SELECT COUNT(*) AS n FROM audit_log WHERE actor_id = ?', id);
+  const total = Number(totalRow?.n ?? 0);
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(pages, Math.max(1, Number(c.req.query('page') ?? 1) || 1));
+  const rows = await all(c,
+    `SELECT id, action, entity_type, entity_id, detail, created_at FROM audit_log
+     WHERE actor_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    id, pageSize, (page - 1) * pageSize);
+  return c.json({ events: rows, page, pageSize, total, pages });
+});
+
 admin.patch('/admin/users/:id', async c => {
   const me = requireRole(c, 'admin');
   const targetId = c.req.param('id');
