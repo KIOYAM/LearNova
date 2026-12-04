@@ -83,15 +83,15 @@ function ProductPreview() {
   return (
     <div className="overflow-hidden rounded-[20px] border border-ink/[0.08] bg-white shadow-card">
       <div className="border-b border-ink/[0.06] bg-paper px-5 py-4">
-        <p className="text-[11px] font-semibold text-ink-400">Algebra · Chapter 3</p>
+        <p className="text-[11px] font-semibold text-ink-500">Algebra · Chapter 3</p>
         <p className="mt-0.5 text-[15px] font-semibold text-ink">Factorising the difference of two squares</p>
       </div>
 
       <div className="grid gap-4 p-5 sm:grid-cols-[1fr_180px]">
         <div className="min-w-0 rounded-[14px] border border-ink/[0.08] p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold text-ink-400">Approved question</p>
-            <p className="text-[11px] font-semibold text-ink-400">Q3 of 5</p>
+            <p className="text-[11px] font-semibold text-ink-500">Approved question</p>
+            <p className="text-[11px] font-semibold text-ink-500">Q3 of 5</p>
           </div>
           <p className="mt-2 text-[15px] font-semibold text-ink">Factor x² − 9</p>
           <div className="mt-3 space-y-2">
@@ -110,13 +110,13 @@ function ProductPreview() {
         </div>
 
         <div className="min-w-0 rounded-[14px] border border-ink/[0.08] bg-paper p-4">
-          <p className="text-[11px] font-semibold text-ink-400">Attempt review</p>
+          <p className="text-[11px] font-semibold text-ink-500">Attempt review</p>
           <p className="mt-2 text-[24px] font-semibold text-ink num">2 / 5</p>
-          <p className="text-[11px] text-ink-400">40% · answers released</p>
+          <p className="text-[11px] text-ink-500">40% · answers released</p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/[0.08]">
             <div className="h-full w-[40%] rounded-full bg-brand" />
           </div>
-          <p className="mt-4 text-[11px] leading-relaxed text-ink-400">Answers open after the assessment window closes.</p>
+          <p className="mt-4 text-[11px] leading-relaxed text-ink-500">Answers open after the assessment window closes.</p>
         </div>
       </div>
     </div>
@@ -177,7 +177,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                   Sign in
                 </button>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[12px] font-semibold text-ink-400">
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[12px] font-semibold text-ink-500">
                 <span className="inline-flex items-center gap-1.5"><Lock className="h-3.5 w-3.5" aria-hidden /> Session cookies only</span>
                 <span className="inline-flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5" aria-hidden /> Runs on Cloudflare Workers</span>
               </div>
@@ -316,7 +316,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                     Use it in the browser
                   </button>
                 </div>
-                <p className="mt-4 text-[11px] text-ink-400">
+                <p className="mt-4 text-[11px] text-ink-500">
                   Android 8.0 and newer. Installing from a download may require allowing &ldquo;install unknown apps&rdquo; for your browser.
                 </p>
               </div>
@@ -324,13 +324,13 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
               <div className="mx-auto w-[220px] shrink-0">
                 <div className="relative rounded-[26px] border border-ink/[0.12] bg-white p-2 shadow-[0_24px_48px_-20px_rgba(11,11,20,0.12)]">
                   <div className="overflow-hidden rounded-[20px] bg-paper">
-                    <div className="flex items-center justify-between bg-white px-3 py-2 text-[9px] font-bold text-ink-400">
+                    <div className="flex items-center justify-between bg-white px-3 py-2 text-[9px] font-bold text-ink-500">
                       <span>9:41</span>
                       <span>Learnova</span>
                     </div>
                     <div className="space-y-2 px-3 pb-3 pt-2">
                       <div className="rounded-xl bg-white p-2.5 shadow-sm">
-                        <p className="text-[8px] font-bold text-ink-400">Open now</p>
+                        <p className="text-[8px] font-bold text-ink-500">Open now</p>
                         <p className="mt-0.5 text-[11px] font-semibold leading-tight text-ink">Algebra Practice</p>
                         <div className="mt-1.5 flex items-center gap-1">
                           <span className="h-1.5 flex-1 rounded-full bg-brand" />
@@ -338,7 +338,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                         </div>
                       </div>
                       <div className="rounded-xl bg-white p-2.5 shadow-sm">
-                        <p className="text-[8px] font-bold text-ink-400">Question 3 of 5</p>
+                        <p className="text-[8px] font-bold text-ink-500">Question 3 of 5</p>
                         <p className="mt-0.5 text-[9.5px] font-semibold leading-snug text-ink">Factor x² − 9</p>
                         <div className="mt-1.5 space-y-1">
                           <div className="rounded-md bg-good-soft px-1.5 py-1 text-[8px] font-bold text-good">A · (x−3)(x+3)</div>
@@ -350,7 +350,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                         <p className="text-[12px] font-semibold text-brand num">2 / 5</p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-around border-t border-ink/10 bg-white px-2 py-1.5 text-[7px] font-bold text-ink-400">
+                    <div className="flex items-center justify-around border-t border-ink/10 bg-white px-2 py-1.5 text-[7px] font-bold text-ink-500">
                       <span className="text-brand">Home</span><span>Explore</span><span>Classes</span><span>Profile</span>
                     </div>
                   </div>
@@ -389,13 +389,13 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-white"><MarkGlyph className="h-4 w-4" /></span>
             <span className="text-[13px] font-bold text-ink">Learnova</span>
-            <span className="text-[12px] text-ink-400">Read, practise, master.</span>
+            <span className="text-[12px] text-ink-500">Read, practise, master.</span>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-[12px] font-semibold text-ink-500">
             <a className="transition hover:text-ink" href="#features">Features</a>
             <a className="transition hover:text-ink" href="#mobile">Android</a>
             <button className="transition hover:text-ink" onClick={onSignIn}>Sign in</button>
-            <span className="inline-flex items-center gap-1.5 text-ink-400"><Bot className="h-3.5 w-3.5" aria-hidden /> Grounded AI</span>
+            <span className="inline-flex items-center gap-1.5 text-ink-500"><Bot className="h-3.5 w-3.5" aria-hidden /> Grounded AI</span>
           </div>
         </div>
       </footer>
