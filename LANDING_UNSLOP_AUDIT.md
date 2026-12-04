@@ -72,3 +72,13 @@ The page keeps its sections and order (import → generate → publish; students
 ## Pass plan
 
 All nine passes applied in order: 01 Spacing → 02 Color → 03 Icons → 04 Copy → 05 Type → 06 Layout → 07 Details → 08 Visuals → 09 Motion. The rewrite keeps every section and its order, every real API wire (`/api/public/app` download link), `prefers-reduced-motion` handling, and the `onStart`/`onSignIn` props.
+
+## Mobile parity (follow-up)
+
+The React Native app now reads from the same tokens as the web app:
+
+- `mobile/src/theme.ts` mirrors `tailwind.config.js`: `#0B0B14` ink, `#0B57FF` brand, `#FBF8F2` paper, `#FF7A1A` accent, 8/12/16 control radii, and a sentence-case type scale with no uppercase or letter-spacing on small text.
+- `mobile/src/screens/WelcomeScreen.tsx` mirrors the landing structure (brand, headline, code-built preview, features, steps, roles, CTA) and is the signed-out entry point. `AuthScreen` gained `initialMode` and a back path to it.
+- Uppercase, tracked labels were replaced with sentence case across Home, Attempt, Classes, Review and Auth, and primary buttons use the web's 12px radius.
+- Verified with `npx tsc --noEmit` in `mobile/`. No emulator or Expo session was available here, so the mobile pass is a token and structure check rather than a screenshot review.
+
