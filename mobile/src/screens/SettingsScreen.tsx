@@ -64,13 +64,13 @@ export default function SettingsScreen({ user, onSignOut }: { user: User; onSign
       {saved ? <Notice tone="success">Profile saved.</Notice> : null}
 
       <Card>
-        <T variant="tiny" style={{ color: colors.inkFaint }}>SIGNED IN AS</T>
+        <T variant="tiny" style={{ color: colors.inkFaint }}>Signed in as</T>
         <T variant="h3" style={{ marginTop: 2 }}>{user.email}</T>
         <T variant="small">Server: {getBaseUrl()}</T>
       </Card>
 
       <Card>
-        <T variant="tiny" style={{ color: colors.inkFaint, marginBottom: 8 }}>PROFILE</T>
+        <T variant="tiny" style={{ color: colors.inkFaint, marginBottom: 8 }}>Profile</T>
         <Field label="Full name" value={name} onChangeText={setName} autoCapitalize="words" />
         <Field label="Grade / year" value={grade} onChangeText={setGrade} placeholder="Grade 10" />
         <Field label="Exam target" value={exam} onChangeText={setExam} placeholder="CBSE 2027" />
@@ -79,7 +79,7 @@ export default function SettingsScreen({ user, onSignOut }: { user: User; onSign
       </Card>
 
       <Card>
-        <T variant="tiny" style={{ color: colors.inkFaint }}>ABOUT</T>
+        <T variant="tiny" style={{ color: colors.inkFaint }}>About</T>
         <T variant="small" style={{ marginTop: 4 }}>
           Learnova mobile · answers and grading are enforced by the server. Offline attempts are not supported; keep a connection while an assessment is open.
         </T>

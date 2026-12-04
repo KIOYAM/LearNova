@@ -65,7 +65,7 @@ export default function ExploreScreen() {
       <Screen>
         <Header title={reader.title} subtitle={selected?.title} onBack={() => setReader(null)} />
         <Card>
-          <T variant="tiny" style={{ color: colors.inkFaint, marginBottom: 8 }}>SECTION {reader.idx + 1}{reader.page_no ? ' · PAGE ' + reader.page_no : ''}</T>
+          <T variant="tiny" style={{ color: colors.inkFaint, marginBottom: 8 }}>Section {reader.idx + 1}{reader.page_no ? ' · Page ' + reader.page_no : ''}</T>
           <T variant="body" style={{ lineHeight: 22 }}>{reader.text}</T>
         </Card>
         <Row style={{ gap: 8, marginTop: 4 }}>
