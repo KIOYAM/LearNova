@@ -1,31 +1,33 @@
+// Shared tokens, kept in step with tailwind.config.js on the web app.
 export const colors = {
-  ink: '#211f45',
-  inkSoft: '#5a5691',
-  inkFaint: '#9a97b8',
-  paper: '#f7f5f0',
-  card: '#ffffff',
-  brand: '#3b3a8f',
-  brandSoft: '#ecebff',
-  accent: '#c2703d',
-  accentSoft: '#fbeade',
-  good: '#1f7a53',
-  goodSoft: '#e2f3ea',
-  bad: '#b23b3b',
-  badSoft: '#fbe7e7',
-  line: 'rgba(33,31,69,0.12)',
-  lineSoft: 'rgba(33,31,69,0.06)',
-  white: '#ffffff',
+  ink: '#0B0B14',
+  inkSoft: '#5C5C70',
+  inkFaint: '#8B8B9E',
+  paper: '#FBF8F2',
+  card: '#FFFFFF',
+  brand: '#0B57FF',
+  brandSoft: '#E8EFFF',
+  brandDark: '#0040CC',
+  accent: '#FF7A1A',
+  accentSoft: '#FFF0E2',
+  good: '#0F9D58',
+  goodSoft: '#E3F6EC',
+  bad: '#E5484D',
+  badSoft: '#FDEBEC',
+  line: 'rgba(11,11,20,0.10)',
+  lineSoft: 'rgba(11,11,20,0.06)',
+  white: '#FFFFFF',
 };
 
-export const radius = { sm: 10, md: 14, lg: 20, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 
 export const typography = {
-  display: { fontSize: 28, fontWeight: '700' as const, color: colors.ink, letterSpacing: -0.4 },
-  h2: { fontSize: 20, fontWeight: '700' as const, color: colors.ink },
+  display: { fontSize: 28, fontWeight: '600' as const, color: colors.ink, letterSpacing: -0.5 },
+  h2: { fontSize: 20, fontWeight: '600' as const, color: colors.ink },
   h3: { fontSize: 16, fontWeight: '600' as const, color: colors.ink },
-  body: { fontSize: 15, color: colors.ink, lineHeight: 21 },
-  small: { fontSize: 13, color: colors.inkSoft, lineHeight: 18 },
-  tiny: { fontSize: 11, color: colors.inkFaint, letterSpacing: 0.6, textTransform: 'uppercase' as const },
+  body: { fontSize: 15, color: colors.ink, lineHeight: 22 },
+  small: { fontSize: 13, color: colors.inkSoft, lineHeight: 19 },
+  tiny: { fontSize: 12, fontWeight: '700' as const, color: colors.inkFaint },
 };

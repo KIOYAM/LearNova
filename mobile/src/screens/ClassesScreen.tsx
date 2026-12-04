@@ -153,7 +153,7 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
 
       {detail ? (
         <>
-          <T variant="tiny" style={styles.section}>PARTICIPANTS · {detail.members.length}</T>
+          <T variant="tiny" style={styles.section}>Participants · {detail.members.length}</T>
           <Card>
             {detail.members.length === 0 ? <T variant="small">No members yet.</T> : detail.members.map(member => (
               <Row key={member.id} style={{ justifyContent: 'space-between', paddingVertical: 5 }}>
@@ -168,7 +168,7 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
 
           {detail.classroom.canManage ? (
             <>
-              <T variant="tiny" style={styles.section}>INVITE A STUDENT</T>
+              <T variant="tiny" style={styles.section}>Invite a student</T>
               <Card>
                 <Field label="Email" value={inviteEmail} onChangeText={setInviteEmail} autoCapitalize="none" keyboardType="email-address" placeholder="student@school.edu" />
                 <Button title="Create invitation link" onPress={() => void invite()} loading={inviting} />
@@ -188,7 +188,7 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
             </>
           ) : null}
 
-          <T variant="tiny" style={styles.section}>SHARED MATERIALS · {detail.materials.length}</T>
+          <T variant="tiny" style={styles.section}>Shared materials · {detail.materials.length}</T>
           {detail.materials.length === 0 ? <Empty title="No shared materials" hint="Teachers share files from the Materials library." /> : detail.materials.map(material => (
             <Card key={material.share_id}>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -201,7 +201,7 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
             </Card>
           ))}
 
-          <T variant="tiny" style={styles.section}>ASSESSMENTS</T>
+          <T variant="tiny" style={styles.section}>Assessments</T>
           {(() => {
             const rows = user.role === 'student'
               ? detail.tests.map(test => ({ id: test.id, title: test.title, phase: test.published_at ? (test.closed_at ? 'closed' : 'live') : 'draft', submissions: test.submissions }))
@@ -239,7 +239,7 @@ export function TestResultsScreen({ testId, title, onBack }: { testId: string; t
       {!data && !error ? <Loader /> : null}
       {data ? (
         <>
-          <T variant="tiny" style={styles.section}>SUBMITTED · {data.attempts.length}</T>
+          <T variant="tiny" style={styles.section}>Submitted · {data.attempts.length}</T>
           {data.attempts.length === 0 ? <Empty title="No submissions yet" /> : data.attempts.map(attempt => (
             <Card key={attempt.id}>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -256,7 +256,7 @@ export function TestResultsScreen({ testId, title, onBack }: { testId: string; t
           ))}
           {data.notAttempted.length > 0 ? (
             <>
-              <T variant="tiny" style={styles.section}>NOT ATTEMPTED · {data.notAttempted.length}</T>
+              <T variant="tiny" style={styles.section}>Not attempted · {data.notAttempted.length}</T>
               <Card>
                 {data.notAttempted.map(student => (
                   <Row key={student.id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>

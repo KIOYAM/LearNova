@@ -75,7 +75,7 @@ function StudentHome({ user, onOpenAssessment, onOpenReview }: { user: User; onO
       {assessments.error ? <Notice>{assessments.error}</Notice> : null}
       {assessments.loading && !assessments.data ? <Loader label="Loading assessments…" /> : null}
 
-      <T variant="tiny" style={styles.sectionLabel}>AVAILABLE NOW</T>
+      <T variant="tiny" style={styles.sectionLabel}>Available now</T>
       {live.length === 0 && !assessments.loading ? (
         <Empty title="Nothing is open right now" hint={upcoming.length ? 'Your next assessment opens ' + formatDate(upcoming[0].startAt) + '.' : 'Your teacher has not published a live assessment yet.'} />
       ) : null}
@@ -102,7 +102,7 @@ function StudentHome({ user, onOpenAssessment, onOpenReview }: { user: User; onO
 
       {upcoming.length > 0 ? (
         <>
-          <T variant="tiny" style={styles.sectionLabel}>UPCOMING</T>
+          <T variant="tiny" style={styles.sectionLabel}>Upcoming</T>
           {upcoming.map(item => (
             <Card key={item.id}>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -115,7 +115,7 @@ function StudentHome({ user, onOpenAssessment, onOpenReview }: { user: User; onO
         </>
       ) : null}
 
-      <T variant="tiny" style={styles.sectionLabel}>REVISION TARGETS</T>
+      <T variant="tiny" style={styles.sectionLabel}>Revision targets</T>
       <Card>
         {!summary?.recommended.length ? (
           <T variant="small">Complete an assessment to see topic-level recommendations.</T>
@@ -135,7 +135,7 @@ function StudentHome({ user, onOpenAssessment, onOpenReview }: { user: User; onO
 
       {progress.data?.attempts.length ? (
         <>
-          <T variant="tiny" style={styles.sectionLabel}>RECENT RESULTS</T>
+          <T variant="tiny" style={styles.sectionLabel}>Recent results</T>
           {progress.data.attempts.slice(0, 3).map(attempt => (
             <Pressable key={attempt.id} onPress={() => onOpenAssessment(attempt.id)} accessibilityRole="button">
               <Card>
@@ -176,7 +176,7 @@ function TeacherHome({ user, onOpenClass }: { user: User; onOpenClass: (id: stri
       </Row>
 
       {classrooms.error ? <Notice>{classrooms.error}</Notice> : null}
-      <T variant="tiny" style={styles.sectionLabel}>YOUR CLASSROOMS</T>
+      <T variant="tiny" style={styles.sectionLabel}>Your classrooms</T>
       {classrooms.loading && !classrooms.data ? <Loader /> : rooms.length === 0 ? (
         <Empty title="No classrooms yet" hint="Create a classroom, then invite students and share materials from the web workspace." />
       ) : rooms.map(room => (
@@ -191,7 +191,7 @@ function TeacherHome({ user, onOpenClass }: { user: User; onOpenClass: (id: stri
         </Pressable>
       ))}
 
-      <T variant="tiny" style={styles.sectionLabel}>ASSESSMENTS</T>
+      <T variant="tiny" style={styles.sectionLabel}>Assessments</T>
       {list.length === 0 ? <Empty title="Nothing published yet" hint="Publish assessments from the web workspace; results appear here." /> : list.map(test => (
         <Card key={test.id}>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -222,7 +222,7 @@ function AdminHome({ onOpenAdmin }: { onOpenAdmin: () => void }) {
             <Stat label="Submissions" value={data.submissions} note={data.submissionsToday + ' in the last 24 h'} />
             <Stat label="Materials" value={data.materials.count} note="Metadata rows" />
           </Row>
-          <T variant="tiny" style={styles.sectionLabel}>TOP CLASSROOMS</T>
+          <T variant="tiny" style={styles.sectionLabel}>Top classrooms</T>
           {data.topClassrooms.length === 0 ? <Empty title="No classrooms yet" /> : data.topClassrooms.map(room => (
             <Card key={room.id}>
               <T variant="h3">{room.name}</T>

@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { api, clearSession, restoreSession } from './src/api';
 import type { Bootstrap, User } from './src/types';
 import AuthScreen from './src/screens/AuthScreen';
+import WelcomeScreen from './src/screens/WelcomeScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import ExploreScreen from './src/screens/ExploreScreen';
 import AttemptScreen from './src/screens/AttemptScreen';
@@ -13,6 +14,7 @@ import ReviewScreen from './src/screens/ReviewScreen';
 import AdminScreen from './src/screens/AdminScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import { colors, radius } from './src/theme';
+import { BrandMark } from './src/ui';
 
 type Tab = 'home' | 'explore' | 'classes' | 'review' | 'admin' | 'settings';
 type Overlay = { kind: 'attempt'; id: string } | { kind: 'class'; id: string };
@@ -31,6 +33,7 @@ function Root() {
   const [offline, setOffline] = useState('');
   const [tab, setTab] = useState<Tab>('home');
   const [overlay, setOverlay] = useState<Overlay | null>(null);
+  const [auth, setAuth] = useState<null | 'login' | 'register'>(null);
 
   const bootstrap = useCallback(async () => {
     setBooting(true);
@@ -62,8 +65,10 @@ function Root() {
   if (booting) {
     return (
       <View style={styles.splash}>
-        <Text style={styles.wordmark}>Learnova</Text>
-        <ActivityIndicator color={colors.brand} />
+        <StatusBar style="light" />
+        <BrandMark size={64} />
+        <Text style={styles.splashWordmark}>Learnova</Text>
+        <ActivityIndicator color={colors.white} />
       </View>
     );
   }
@@ -72,7 +77,15 @@ function Root() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={['top', 'bottom']}>
         <StatusBar style="dark" />
-        <AuthScreen onDone={() => void bootstrap()} />
+        {auth ? (
+          <AuthScreen
+            initialMode={auth}
+            onBack={() => setAuth(null)}
+            onDone={() => { setAuth(null); void bootstrap(); }}
+          />
+        ) : (
+          <WelcomeScreen onStart={() => setAuth('register')} onSignIn={() => setAuth('login')} />
+        )}
       </SafeAreaView>
     );
   }
@@ -119,7 +132,7 @@ function Root() {
         {tab === 'classes' ? <ClassesScreen user={user} onOpenClass={id => setOverlay({ kind: 'class', id })} /> : null}
         {tab === 'review' ? <ReviewScreen /> : null}
         {tab === 'admin' ? <AdminScreen /> : null}
-        {tab === 'settings' ? <SettingsScreen user={user} onSignOut={() => { setUser(null); setTab('home'); }} /> : null}
+        {tab === 'settings' ? <SettingsScreen user={user} onSignOut={() => { setUser(null); setTab('home'); setAuth(null); }} /> : null}
       </View>
 
       <View style={styles.tabs}>
@@ -145,8 +158,8 @@ function Root() {
 
 const styles = StyleSheet.create({
   app: { flex: 1, backgroundColor: colors.paper },
-  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper, gap: 18 },
-  wordmark: { fontSize: 22, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase', color: colors.ink },
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, gap: 18 },
+  splashWordmark: { fontSize: 22, fontWeight: '600', letterSpacing: -0.4, color: colors.white },
   offline: { backgroundColor: colors.badSoft, color: colors.bad, fontSize: 12, padding: 8, textAlign: 'center' },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white, paddingVertical: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 },

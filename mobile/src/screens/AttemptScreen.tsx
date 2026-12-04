@@ -171,7 +171,7 @@ export default function AttemptScreen({ id, onBack }: { id: string; onBack: () =
         ) : null}
       </Card>
 
-      <T variant="tiny" style={{ marginBottom: 6, color: colors.inkFaint }}>QUESTIONS</T>
+      <T variant="tiny" style={{ marginBottom: 6, color: colors.inkFaint }}>Questions</T>
       <View style={styles.navigator}>
         {questions.map((item, index) => {
           const isAnswered = answers[item.id] !== undefined;
@@ -206,7 +206,7 @@ function ResultView({ result, onBack }: { result: ResultPayload; onBack: () => v
       <Card style={{ backgroundColor: colors.ink, borderColor: colors.ink }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View>
-            <T variant="tiny" style={{ color: 'rgba(255,255,255,0.5)' }}>SCORE</T>
+            <T variant="tiny" style={{ color: 'rgba(255,255,255,0.5)' }}>Score</T>
             <T style={{ fontSize: 38, fontWeight: '700', color: colors.white }}>{attempt.score}<T style={{ fontSize: 18, color: 'rgba(255,255,255,0.6)' }}>/{attempt.maxScore}</T></T>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
@@ -229,7 +229,7 @@ function ResultView({ result, onBack }: { result: ResultPayload; onBack: () => v
 
       {result.review ? (
         <>
-          <T variant="tiny" style={{ marginTop: space.lg, marginBottom: 6, color: colors.inkFaint }}>QUESTION REVIEW</T>
+          <T variant="tiny" style={{ marginTop: space.lg, marginBottom: 6, color: colors.inkFaint }}>Question review</T>
           {result.review.map((item, index) => {
             const correct = item.yourAnswer !== null && item.yourAnswer === item.correctAnswer;
             return (
@@ -264,16 +264,16 @@ function ResultView({ result, onBack }: { result: ResultPayload; onBack: () => v
 
 const styles = StyleSheet.create({
   timer: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
-  timerUrgent: { borderColor: 'rgba(178,59,59,0.35)', backgroundColor: colors.badSoft },
+  timerUrgent: { borderColor: 'rgba(229,72,77,0.35)', backgroundColor: colors.badSoft },
   option: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, borderRadius: radius.md, padding: 12 },
   optionChosen: { borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  optionGood: { borderColor: 'rgba(31,122,83,0.4)', backgroundColor: colors.goodSoft },
-  optionBad: { borderColor: 'rgba(178,59,59,0.4)', backgroundColor: colors.badSoft },
-  letter: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(33,31,69,0.25)', alignItems: 'center', justifyContent: 'center' },
+  optionGood: { borderColor: 'rgba(15,157,88,0.4)', backgroundColor: colors.goodSoft },
+  optionBad: { borderColor: 'rgba(229,72,77,0.4)', backgroundColor: colors.badSoft },
+  letter: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(11,11,20,0.25)', alignItems: 'center', justifyContent: 'center' },
   feedback: { marginTop: 12, borderRadius: radius.md, padding: 10 },
   navigator: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   navCell: { width: 38, height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   navCurrent: { backgroundColor: colors.brand, borderColor: colors.brand },
-  navAnswered: { backgroundColor: colors.brandSoft, borderColor: 'rgba(59,58,143,0.3)' },
+  navAnswered: { backgroundColor: colors.brandSoft, borderColor: 'rgba(11,87,255,0.3)' },
   reviewOption: { flexDirection: 'row', gap: 8, paddingVertical: 5, paddingHorizontal: 8, borderRadius: radius.sm },
 });

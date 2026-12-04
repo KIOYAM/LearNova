@@ -85,7 +85,7 @@ export default function ReviewScreen() {
               <Row style={{ gap: 6 }}>
                 {[1, 2, 3, 4, 5].map(quality => (
                   <Pressable key={quality} onPress={() => void rate(card, quality)} disabled={saving}
-                    style={{ flex: 1, paddingVertical: 12, borderRadius: radius.md, alignItems: 'center', borderWidth: 1, borderColor: quality < 3 ? 'rgba(178,59,59,0.3)' : 'rgba(31,122,83,0.3)', backgroundColor: quality < 3 ? colors.badSoft : colors.goodSoft }}>
+                    style={{ flex: 1, paddingVertical: 12, borderRadius: radius.md, alignItems: 'center', borderWidth: 1, borderColor: quality < 3 ? 'rgba(229,72,77,0.3)' : 'rgba(15,157,88,0.3)', backgroundColor: quality < 3 ? colors.badSoft : colors.goodSoft }}>
                     <T variant="small" style={{ fontWeight: '700', color: quality < 3 ? colors.bad : colors.good }}>{quality}</T>
                     <T variant="small" style={{ fontSize: 9, color: quality < 3 ? colors.bad : colors.good }}>{quality < 3 ? 'again' : quality === 3 ? 'hard' : 'good'}</T>
                   </Pressable>
