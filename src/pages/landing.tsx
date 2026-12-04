@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight, BadgeCheck, BookOpen, Bot, ClipboardList, Cpu, Download, GraduationCap,
-  Lock, ScanLine, ShieldCheck, Smartphone, Users, Wand2,
+  Lock, ShieldCheck, Smartphone, Users, Wand2,
 } from 'lucide-react';
 import { BrandTile, MarkGlyph } from '../components/effects';
-import { Glass } from '../components/glass';
+import { InkUnderline } from '../components/marks';
 import { api } from '../lib/api';
 import { cx } from '../ui';
 
@@ -34,9 +34,9 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  { title: 'Import a book', body: 'PDF or DOCX in, sections and pages out. The text stays exactly as published.', icon: BookOpen },
-  { title: 'Generate and approve', body: 'Choose a section and a difficulty. Approve what you like, discard the rest. Drafts stay invisible to students.', icon: Wand2 },
-  { title: 'Publish an assessment', body: 'Attach approved questions to a classroom assessment, pick the window, and watch results land per student.', icon: BadgeCheck },
+  { title: 'Import a book', body: 'PDF or DOCX in, sections and pages out. The text stays exactly as published.' },
+  { title: 'Generate and approve', body: 'Choose a section and a difficulty. Approve what you like, discard the rest. Drafts stay invisible to students.' },
+  { title: 'Publish an assessment', body: 'Attach approved questions to a classroom assessment, pick the window, and watch results land per student.' },
 ];
 
 const ROLES = [
@@ -78,57 +78,45 @@ function FeatureIcon({ icon: Icon, tone }: { icon: typeof BookOpen; tone?: strin
   );
 }
 
-/** Code-built product preview: an open book section beside a grounded question card. */
+/** Code-built product preview: the book section, a grounded question and the result. */
 function ProductPreview() {
   return (
-    <div className="relative h-[520px] w-full overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white shadow-card">
-      {/* Left: the book section being taught. */}
-      <div className="absolute inset-0 flex items-end">
-        <div className="h-[60%] w-full bg-ink/[0.06] rounded-b-[24px]" />
-        <div className="absolute inset-x-0 bottom-0 p-6 pb-10">
-          <p className="text-[11px] font-bold text-ink-400 tracking-[0.02em]">Section 3 · Algebra — Quadratic equations</p>
-          <p className="mt-1 text-[20px] font-extrabold text-ink leading-tight">Factorising the difference of two squares</p>
-          <p className="mt-3 max-w-[34ch] text-[14px] text-ink-500 leading-relaxed">
-            x² − 9 splits into (x − 3)(x + 3). The section below is what students read before the assessment.
-          </p>
-        </div>
+    <div className="overflow-hidden rounded-[20px] border border-ink/[0.08] bg-white shadow-card">
+      <div className="border-b border-ink/[0.06] bg-paper px-5 py-4">
+        <p className="text-[11px] font-semibold text-ink-400">Algebra · Chapter 3</p>
+        <p className="mt-0.5 text-[15px] font-semibold text-ink">Factorising the difference of two squares</p>
       </div>
 
-      {/* Right: the grounded question card, floating over the bottom edge. */}
-      <div className="absolute -bottom-6 left-6 right-6 bottom-6 flex gap-3">
-        <div className="flex-1 rounded-[18px] border border-ink/[0.08] bg-white p-5 shadow-[0_24px_48px_-20px_rgba(11,11,20,0.18)]">
-          <div className="flex items-center gap-2 mb-3">
-            <BadgeCheck className="h-4 w-4 text-good" aria-hidden />
-            <p className="text-[11px] font-bold text-ink-400">Approved question · Q3 of 5</p>
+      <div className="grid gap-4 p-5 sm:grid-cols-[1fr_180px]">
+        <div className="min-w-0 rounded-[14px] border border-ink/[0.08] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold text-ink-400">Approved question</p>
+            <p className="text-[11px] font-semibold text-ink-400">Q3 of 5</p>
           </div>
-          <p className="text-[15px] font-extrabold text-ink leading-snug mb-3">Factor x² − 9</p>
-          <ul className="space-y-2">
-            <li className="flex items-start gap-2 rounded-[10px] border border-ink/[0.08] bg-ink/[0.02] p-3 text-[14px] text-ink">
-              <span className="mt-0.5 shrink-0 w-5 text-center text-[13px] font-bold text-brand">A</span>
-              (x − 3)(x + 3)
-            </li>
-            <li className="flex items-start gap-2 rounded-[10px] border border-ink/10 bg-white p-3 text-[14px] text-ink-500 hover:border-brand/50 transition-colors">
-              <span className="mt-0.5 shrink-0 w-5 text-center text-[13px] font-bold text-ink-400">B</span>
-              (x − 9)(x + 1)
-            </li>
-          </ul>
-          <p className="mt-4 flex items-center gap-1 text-[12px] font-bold text-ink-500">
-            Server-graded <span className="w-px h-3 bg-ink/[0.15]" aria-hidden /> Answer released after the window closes
+          <p className="mt-2 text-[15px] font-semibold text-ink">Factor x² − 9</p>
+          <div className="mt-3 space-y-2">
+            <div className="flex items-center gap-2.5 rounded-[8px] border border-brand/30 bg-brand-soft px-3 py-2">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">A</span>
+              <span className="text-[13px] font-semibold text-ink">(x − 3)(x + 3)</span>
+            </div>
+            <div className="flex items-center gap-2.5 rounded-[8px] border border-ink/[0.08] px-3 py-2">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink/[0.05] text-[10px] font-bold text-ink-500">B</span>
+              <span className="text-[13px] text-ink-500">(x − 9)(x + 1)</span>
+            </div>
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-good">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Graded on the server
           </p>
         </div>
 
-        <div className="flex-none w-[260px] rounded-[18px] border border-ink/[0.08] bg-white p-4 shadow-[0_24px_48px_-20px_rgba(11,11,20,0.18)]">
-          <p className="text-[11px] font-bold text-ink-400 mb-2">Attempt review</p>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between rounded-[10px] bg-ink/[0.02] p-2">
-              <span className="text-[12px] font-bold text-ink">Score</span>
-              <span className="text-[14px] font-extrabold text-brand num">2 / 5</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-[10px] border border-ink/[0.08] bg-white p-2">
-              <span className="h-1.5 w-[60%] rounded-full bg-ink/[0.08]" aria-hidden />
-              <span className="text-[11px] font-bold text-ink-500">40% · released</span>
-            </div>
+        <div className="min-w-0 rounded-[14px] border border-ink/[0.08] bg-paper p-4">
+          <p className="text-[11px] font-semibold text-ink-400">Attempt review</p>
+          <p className="mt-2 text-[24px] font-semibold text-ink num">2 / 5</p>
+          <p className="text-[11px] text-ink-400">40% · answers released</p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/[0.08]">
+            <div className="h-full w-[40%] rounded-full bg-brand" />
           </div>
+          <p className="mt-4 text-[11px] leading-relaxed text-ink-400">Answers open after the assessment window closes.</p>
         </div>
       </div>
     </div>
@@ -152,16 +140,16 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
             <BrandTile size={34} />
-            <span className="font-display text-[19px] font-extrabold tracking-tight">Learnova</span>
+            <span className="font-display text-[19px] font-semibold tracking-tight">Learnova</span>
           </div>
-          <nav className="hidden items-center gap-7 text-[13px] font-semibold text-ink-500 md:flex">
+          <nav className="hidden items-center gap-7 text-[14px] font-semibold text-ink-500 md:flex">
             <a className="transition hover:text-ink" href="#features">Features</a>
             <a className="transition hover:text-ink" href="#how">How it works</a>
             <a className="transition hover:text-ink" href="#roles">For your team</a>
             <a className="transition hover:text-ink" href="#mobile">Android app</a>
           </nav>
           <div className="flex items-center gap-2">
-            <button onClick={onSignIn} className="text-[13px] font-bold text-ink-500 transition hover:text-ink">Sign in</button>
+            <button onClick={onSignIn} className="text-[14px] font-semibold text-ink-500 transition hover:text-ink">Sign in</button>
             <button onClick={onStart} className="rounded-full bg-ink px-5 py-2.5 text-[14px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(11,11,20,0.4)] transition hover:bg-brand-dark">
               Get started
             </button>
@@ -171,23 +159,17 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
 
       <section className="relative px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="mx-auto max-w-5xl lg:grid lg:grid-cols-[1fr_0.9fr] lg:gap-10 lg:items-center py-24 lg:py-32">
+          <div className="mx-auto max-w-5xl py-20 lg:grid lg:min-h-[calc(100dvh-64px)] lg:grid-cols-[1fr_0.9fr] lg:items-center lg:gap-10 lg:py-0">
             <div className="lg:col-span-1">
-              <Glass className="mb-6 inline-flex" radius={999} padding="6px 14px" mode="prominent">
-                <span className="inline-flex items-center gap-2">
-                  <ScanLine className="h-3.5 w-3.5 text-ink-400" aria-hidden />
-                  <span className="text-[12px] font-bold text-ink-500 tracking-[0.02em]">Server-enforced grading</span>
-                </span>
-              </Glass>
-              <h1 className="text-balance font-display text-[40px] font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-[56px] lg:text-[60px]">
-                Read the book.<br />
-                <span className="text-brand">Master the exam.</span>
+              <h1 className="text-balance font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.02em] sm:text-[48px] lg:text-[52px]">
+                Turn your book<br />
+                <span className="text-brand">into an assessment.</span>
               </h1>
               <p className="mt-6 max-w-[48ch] text-[16px] leading-relaxed text-ink-500 sm:text-[18px]">
-                Learnova turns the material your teachers already have into grounded questions, timed assessments and per-student results — every answer graded on the server, never in the browser.
+                Learnova sections the material your teachers already have, generates grounded questions for review, and grades every attempt on the server.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-4">
-                <button onClick={onStart} className="group inline-flex items-center gap-2 rounded-[12px] bg-brand px-7 py-4 text-[16px] font-bold text-white shadow-blue transition hover:bg-brand-dark hover:-translate-y-0.5">
+                <button onClick={onStart} className="group inline-flex items-center gap-2 rounded-[12px] bg-brand px-7 py-4 text-[16px] font-bold text-white shadow-card transition hover:bg-brand-dark hover:-translate-y-0.5">
                   Get started free
                   <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />
                 </button>
@@ -195,7 +177,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                   Sign in
                 </button>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[12px] font-bold text-ink-400 tracking-[0.02em]">
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[12px] font-semibold text-ink-400">
                 <span className="inline-flex items-center gap-1.5"><Lock className="h-3.5 w-3.5" aria-hidden /> Session cookies only</span>
                 <span className="inline-flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5" aria-hidden /> Runs on Cloudflare Workers</span>
               </div>
@@ -210,23 +192,26 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
         </Reveal>
       </section>
 
-      <section id="features" className="mx-auto max-w-5xl px-4 py-24 sm:px-6 lg:py-32 lg:px-8">
+      <section id="features" className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:py-24 lg:px-8">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[12px] font-bold text-brand tracking-[0.02em]">What it does</p>
-              <h2 className="mt-2 max-w-[28ch] font-display text-[32px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[40px]">
+              <p className="text-[12px] font-semibold text-brand">What it does</p>
+              <h2 className="mt-2 max-w-[28ch] text-balance font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[36px] lg:text-[40px]">
                 From a book chapter to a graded assessment.
               </h2>
+              <InkUnderline className="mt-3 text-accent" width={80} />
             </div>
           </div>
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid gap-5 sm:grid-cols-2">
             {FEATURES.map((feature, index) => (
               <Reveal key={feature.title} delay={index * 40}>
-                <div className="h-full rounded-[16px] border border-ink/[0.07] bg-white p-7 shadow-card transition-colors hover:border-ink/20">
+                <div className="flex h-full flex-col gap-4 rounded-[16px] border border-ink/[0.07] bg-white p-6 shadow-card transition-colors hover:border-ink/20 lg:flex-row lg:gap-5">
                   <FeatureIcon icon={feature.icon} />
-                  <h3 className="mt-5 text-[16px] font-extrabold text-ink leading-snug">{feature.title}</h3>
-                  <p className="mt-3 text-[14px] leading-relaxed text-ink-500">{feature.body}</p>
+                  <div className="min-w-0">
+                    <h3 className="text-[16px] font-semibold text-ink leading-snug">{feature.title}</h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-ink-500">{feature.body}</p>
+                  </div>
                 </div>
               </Reveal>
             ))}
@@ -234,23 +219,23 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
         </Reveal>
       </section>
 
-      <section id="how" className="mx-auto max-w-5xl px-4 py-24 sm:px-6 lg:py-32 lg:px-8">
+      <section id="how" className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:py-24 lg:px-8">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[12px] font-bold text-brand tracking-[0.02em]">How it works</p>
-              <h2 className="mt-2 max-w-[28ch] font-display text-[32px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[40px]">Three steps, one loop.</h2>
+              <p className="text-[12px] font-semibold text-brand">How it works</p>
+              <h2 className="mt-2 max-w-[28ch] text-balance font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[36px] lg:text-[40px]">Three steps, one loop.</h2>
+              <InkUnderline className="mt-3 text-accent" width={80} />
             </div>
           </div>
-          <div className="mt-14 grid gap-6 lg:grid-cols-3">
+          <div className="mt-12 grid gap-5 lg:grid-cols-3">
             {STEPS.map((step, index) => (
               <Reveal key={step.title} delay={index * 40}>
                 <div className="h-full rounded-[16px] border border-ink/[0.07] bg-white p-7 shadow-card">
-                  <span className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-[12px] bg-ink/[0.04] text-ink-500 font-display text-[30px] font-extrabold">
+                  <span className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-[12px] bg-ink/[0.04] text-ink-500 font-display text-[30px] font-semibold">
                     {index + 1}
                   </span>
-                  <step.icon className="mt-5 h-5 w-5 text-brand" aria-hidden />
-                  <h3 className="mt-4 text-[16px] font-extrabold text-ink">{step.title}</h3>
+                  <h3 className="mt-5 text-[16px] font-semibold text-ink">{step.title}</h3>
                   <p className="mt-3 text-[14px] leading-relaxed text-ink-500">{step.body}</p>
                 </div>
               </Reveal>
@@ -259,15 +244,16 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
         </Reveal>
       </section>
 
-      <section id="roles" className="mx-auto max-w-5xl px-4 py-24 sm:px-6 lg:py-32 lg:px-8">
+      <section id="roles" className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:py-24 lg:px-8">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[12px] font-bold text-brand tracking-[0.02em]">Built for three people</p>
-              <h2 className="mt-2 max-w-[30ch] font-display text-[32px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[40px]">Same platform, three different jobs.</h2>
+              <p className="text-[12px] font-semibold text-brand">Built for three people</p>
+              <h2 className="mt-2 max-w-[30ch] text-balance font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[36px] lg:text-[40px]">Same platform, three different jobs.</h2>
+              <InkUnderline className="mt-3 text-accent" width={80} />
             </div>
           </div>
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
             {ROLES.map((role, index) => (
               <Reveal key={role.name} delay={index * 40}>
                 <div className="h-full rounded-[16px] border border-ink/[0.07] bg-white p-7 shadow-card">
@@ -275,7 +261,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                     <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-brand-soft text-brand">
                       <role.icon className="h-4 w-4" aria-hidden />
                     </span>
-                    <h3 className="text-[16px] font-extrabold text-ink">{role.name}</h3>
+                    <h3 className="text-[16px] font-semibold text-ink">{role.name}</h3>
                   </div>
                   <ul className="mt-5 space-y-3">
                     {role.points.map(point => (
@@ -292,17 +278,18 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
         </Reveal>
       </section>
 
-      <section id="mobile" className="mx-auto max-w-5xl px-4 pb-32 sm:px-6 lg:pb-40 lg:px-8">
+      <section id="mobile" className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:pb-32 lg:px-8">
         <Reveal>
           <div className="relative overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-8 sm:p-12 shadow-card">
-            <div className="grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-14">
+            <div className="grid items-center gap-10 lg:grid-cols-[1.3fr_0.7fr] lg:gap-14">
               <div>
-                <div className="flex items-center gap-2 text-[12px] font-bold text-brand tracking-[0.02em]">
+                <div className="flex items-center gap-2 text-[12px] font-semibold text-brand">
                   <Smartphone className="h-4 w-4" aria-hidden /> Learnova for Android
                 </div>
-                <h2 className="mt-3 max-w-[28ch] font-display text-[32px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[40px]">
+                <h2 className="mt-3 max-w-[28ch] text-balance font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[36px] lg:text-[40px]">
                   The same account, the same results, in your pocket.
                 </h2>
+                <InkUnderline className="mt-3 text-accent" width={80} />
                 <p className="mt-5 max-w-[46ch] text-[15px] leading-relaxed text-ink-500">
                   Sign in with the account you already use on the web. Classrooms, assessments and results come from the same server, so an attempt graded on the phone appears in the teacher&rsquo;s results immediately.
                 </p>
@@ -310,7 +297,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                   {download ? (
                     <a
                       href={download.url}
-                      className="inline-flex items-center gap-2 rounded-[12px] bg-ink px-6 py-4 text-[15px] font-bold text-white shadow-[0_16px_36px_-18px_rgba(11,11,20,0.3)] transition hover:bg-brand-dark hover:-translate-y-0.5"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-[12px] bg-ink px-6 py-4 text-[15px] font-bold text-white shadow-[0_16px_36px_-18px_rgba(11,11,20,0.3)] transition hover:bg-brand-dark hover:-translate-y-0.5 sm:w-auto"
                       download
                     >
                       <Download className="h-4 w-4" aria-hidden />
@@ -320,12 +307,12 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                       </span>
                     </a>
                   ) : (
-                    <span className="inline-flex items-center gap-2 rounded-[12px] border border-ink/15 px-6 py-4 text-[14px] font-bold text-ink-500 transition hover:border-ink/30">
+                    <span className="inline-flex w-full items-center justify-center gap-2 rounded-[12px] border border-ink/15 px-6 py-4 text-[14px] font-semibold text-ink-500 sm:w-auto">
                       <Download className="h-4 w-4" aria-hidden />
-                      {loaded ? 'Android build is being prepared' : 'Checking for the Android build…'}
+                      {loaded ? 'Android build coming soon' : 'Checking for the Android build…'}
                     </span>
                   )}
-                  <button onClick={onStart} className="inline-flex items-center gap-2 rounded-[12px] border border-ink/15 px-6 py-4 text-[15px] font-bold text-ink transition hover:border-ink/30 hover:bg-paper">
+                  <button onClick={onStart} className="inline-flex w-full items-center justify-center gap-2 rounded-[12px] border border-ink/15 px-6 py-4 text-[15px] font-bold text-ink transition hover:border-ink/30 hover:bg-paper sm:w-auto">
                     Use it in the browser
                   </button>
                 </div>
@@ -344,7 +331,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                     <div className="space-y-2 px-3 pb-3 pt-2">
                       <div className="rounded-xl bg-white p-2.5 shadow-sm">
                         <p className="text-[8px] font-bold text-ink-400">Open now</p>
-                        <p className="mt-0.5 text-[11px] font-extrabold leading-tight text-ink">Algebra Practice</p>
+                        <p className="mt-0.5 text-[11px] font-semibold leading-tight text-ink">Algebra Practice</p>
                         <div className="mt-1.5 flex items-center gap-1">
                           <span className="h-1.5 flex-1 rounded-full bg-brand" />
                           <span className="text-[8px] font-bold text-brand">40%</span>
@@ -360,7 +347,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
                       </div>
                       <div className="flex items-center justify-between rounded-xl bg-ink px-2.5 py-2">
                         <p className="text-[8px] font-bold text-ink-500">Score</p>
-                        <p className="text-[12px] font-extrabold text-brand num">2 / 5</p>
+                        <p className="text-[12px] font-semibold text-brand num">2 / 5</p>
                       </div>
                     </div>
                     <div className="flex items-center justify-around border-t border-ink/10 bg-white px-2 py-1.5 text-[7px] font-bold text-ink-400">
@@ -374,17 +361,18 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
         </Reveal>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 pb-32 sm:px-6 lg:pb-40 lg:px-8">
+      <section className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:pb-32 lg:px-8">
         <Reveal>
           <div className="relative overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-10 sm:p-14 text-center shadow-card">
             <div className="relative mx-auto max-w-[46ch]">
               <div className="mx-auto mb-5 w-fit"><BrandTile size={56} className="text-brand" /></div>
-              <h2 className="font-display text-[32px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[40px]">Bring your own book. Publish in an afternoon.</h2>
+              <h2 className="text-balance font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[36px] lg:text-[40px]">Bring your own book. Publish in an afternoon.</h2>
+              <div className="mx-auto mt-3 w-fit text-accent"><InkUnderline width={80} /></div>
               <p className="mt-4 text-[15px] text-ink-500 leading-relaxed">
                 Create a teacher account, import a chapter and generate your first approved questions in the next ten minutes.
               </p>
               <div className="mt-10 flex flex-wrap justify-center gap-4">
-                <button onClick={onStart} className="inline-flex items-center gap-2 rounded-[12px] bg-brand px-7 py-4 text-[15px] font-bold text-white shadow-blue transition hover:bg-brand-dark hover:-translate-y-0.5">
+                <button onClick={onStart} className="inline-flex items-center gap-2 rounded-[12px] bg-brand px-7 py-4 text-[15px] font-bold text-white shadow-card transition hover:bg-brand-dark hover:-translate-y-0.5">
                   Create an account <ArrowRight className="h-4 w-4" aria-hidden />
                 </button>
                 <button onClick={onSignIn} className="inline-flex items-center gap-2 rounded-[12px] border border-ink/15 px-7 py-4 text-[15px] font-bold text-ink transition hover:border-ink/30 hover:bg-paper">
@@ -403,7 +391,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
             <span className="text-[13px] font-bold text-ink">Learnova</span>
             <span className="text-[12px] text-ink-400">Read, practise, master.</span>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-[12px] font-bold text-ink-500 tracking-[0.02em]">
+          <div className="flex flex-wrap items-center gap-5 text-[12px] font-semibold text-ink-500">
             <a className="transition hover:text-ink" href="#features">Features</a>
             <a className="transition hover:text-ink" href="#mobile">Android</a>
             <button className="transition hover:text-ink" onClick={onSignIn}>Sign in</button>
