@@ -29,5 +29,5 @@ export const typography = {
   h3: { fontSize: 16, fontWeight: '600' as const, color: colors.ink },
   body: { fontSize: 15, color: colors.ink, lineHeight: 22 },
   small: { fontSize: 13, color: colors.inkSoft, lineHeight: 19 },
-  tiny: { fontSize: 12, fontWeight: '700' as const, color: colors.inkFaint },
+  tiny: { fontSize: 12, fontWeight: '600' as const, color: colors.inkFaint },
 };
