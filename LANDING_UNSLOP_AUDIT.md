@@ -75,10 +75,14 @@ All nine passes applied in order: 01 Spacing → 02 Color → 03 Icons → 04 Co
 
 ## Mobile parity (follow-up)
 
-The React Native app now reads from the same tokens as the web app:
+The React Native app now matches the web app's design language screen by screen:
 
-- `mobile/src/theme.ts` mirrors `tailwind.config.js`: `#0B0B14` ink, `#0B57FF` brand, `#FBF8F2` paper, `#FF7A1A` accent, 8/12/16 control radii, and a sentence-case type scale with no uppercase or letter-spacing on small text.
-- `mobile/src/screens/WelcomeScreen.tsx` mirrors the landing structure (brand, headline, code-built preview, features, steps, roles, CTA) and is the signed-out entry point. `AuthScreen` gained `initialMode` and a back path to it.
-- Uppercase, tracked labels were replaced with sentence case across Home, Attempt, Classes, Review and Auth, and primary buttons use the web's 12px radius.
-- Verified with `npx tsc --noEmit` in `mobile/`. No emulator or Expo session was available here, so the mobile pass is a token and structure check rather than a screenshot review.
+- `mobile/src/theme.ts` mirrors `tailwind.config.js`: `#0B0B14` ink, `#0B57FF` brand, `#FBF8F2` paper, `#FF7A1A` accent, 10/20/26 radii (control, card, hero), and a sentence-case type scale with no uppercase or letter-spacing on small text.
+- `mobile/src/ui.tsx` rebuilds the shared vocabulary from `src/ui.tsx` and `src/components/kit.tsx`: `BrandMark`, `Wordmark`, `InkUnderline`, `SectionTitle`, `CardHead`, `Avatar`, `IconTile`, `SearchField`, `Segmented`, `Stat`, `StatTile`, `Empty`, plus the web button, card and badge treatments.
+- `mobile/App.tsx` uses the web shell: a compact top bar with the mark and avatar, and a floating icon tab bar with an active pill. Navigation stays role-aware and state-driven.
+- Every screen was rewritten against those primitives: Home (student/teacher/admin), Explore and reader, Classes plus classroom detail and test results, Review, Settings, Admin accounts, the attempt flow and its result, Auth and Welcome.
+- All counters use `countLabel` so copy never reads "1 materials"; account, role and status badges are sentence-cased.
+- Verified with `npx tsc --noEmit` in `mobile/` and by rendering the Expo web build at 390×844 against the local Worker: Home for all three roles, Explore, book detail and reader, Classes, classroom detail, test results, Review, Settings, Admin, the attempt question flow and both result states, plus the signed-out Welcome and Auth screens.
+- Expo web is enabled for preview only (`react-dom`, `react-native-web`, `@expo/metro-runtime`); the SecureStore session falls back to `localStorage` on web and keeps the keychain/keystore on devices.
+
 
