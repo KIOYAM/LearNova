@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../theme';
-import { BrandMark, Button, Screen } from '../ui';
+import { BrandMark, Button, InkUnderline, Screen } from '../ui';
 
 const FEATURES = [
   { title: 'Import the book you already teach from', body: 'Drop in a PDF or DOCX. Learnova sections it and keeps the text exactly as published.' },
@@ -75,7 +75,7 @@ export default function WelcomeScreen({ onStart, onSignIn }: { onStart: () => vo
 
       <Text style={styles.eyebrow}>What it does</Text>
       <Text style={styles.h2}>From a book chapter to a graded assessment</Text>
-      <View style={styles.rule} />
+      <InkUnderline width={64} />
       {FEATURES.map(feature => (
         <View key={feature.title} style={styles.featureRow}>
           <Text style={styles.featureTitle}>{feature.title}</Text>
@@ -85,7 +85,7 @@ export default function WelcomeScreen({ onStart, onSignIn }: { onStart: () => vo
 
       <Text style={styles.eyebrow}>How it works</Text>
       <Text style={styles.h2}>Three steps, one loop</Text>
-      <View style={styles.rule} />
+      <InkUnderline width={64} />
       {STEPS.map((step, index) => (
         <View key={step.title} style={styles.stepRow}>
           <View style={styles.stepNum}><Text style={styles.stepNumText}>{index + 1}</Text></View>
@@ -98,7 +98,7 @@ export default function WelcomeScreen({ onStart, onSignIn }: { onStart: () => vo
 
       <Text style={styles.eyebrow}>Built for three people</Text>
       <Text style={styles.h2}>Same platform, three different jobs</Text>
-      <View style={styles.rule} />
+      <InkUnderline width={64} />
       {ROLES.map(role => (
         <View key={role.name} style={styles.roleCard}>
           <Text style={styles.featureTitle}>{role.name}</Text>
@@ -129,8 +129,8 @@ export default function WelcomeScreen({ onStart, onSignIn }: { onStart: () => vo
 
 const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
-  wordmark: { fontSize: 19, fontWeight: '600', color: colors.ink, letterSpacing: -0.3 },
-  headline: { fontSize: 32, fontWeight: '600', color: colors.ink, letterSpacing: -0.6, lineHeight: 36, marginTop: 28 },
+  wordmark: { fontSize: 20, fontWeight: '700', color: colors.ink, letterSpacing: -0.5 },
+  headline: { fontSize: 34, fontWeight: '700', color: colors.ink, letterSpacing: -1, lineHeight: 38, marginTop: 28 },
   subhead: { fontSize: 15, color: colors.inkSoft, lineHeight: 22, marginTop: 12 },
   actions: { marginTop: 24 },
   trust: { fontSize: 12, color: colors.inkFaint, marginTop: 12 },
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   previewHead: { padding: 16, backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.lineSoft },
   previewTitle: { fontSize: 15, fontWeight: '600', color: colors.ink, marginTop: 2 },
   previewBody: { padding: 16, gap: 12 },
-  meta: { fontSize: 11, fontWeight: '600', color: colors.inkFaint },
+  meta: { fontSize: 11, fontWeight: '600', color: colors.inkSoft },
   questionCard: { borderWidth: 1, borderColor: colors.lineSoft, borderRadius: radius.md, padding: 14 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   questionText: { fontSize: 15, fontWeight: '600', color: colors.ink, marginTop: 8 },
@@ -153,14 +153,13 @@ const styles = StyleSheet.create({
   graded: { fontSize: 12, fontWeight: '600', color: colors.good, marginTop: 12 },
   reviewCard: { borderWidth: 1, borderColor: colors.lineSoft, borderRadius: radius.md, padding: 14, backgroundColor: colors.paper },
   reviewScore: { fontSize: 24, fontWeight: '600', color: colors.ink, marginTop: 6 },
-  reviewNote: { fontSize: 11, color: colors.inkFaint, marginTop: 2 },
+  reviewNote: { fontSize: 11, color: colors.inkSoft, marginTop: 2 },
   track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(11,11,20,0.08)', marginTop: 8, overflow: 'hidden' },
   fill: { width: '40%', height: '100%', borderRadius: 3, backgroundColor: colors.brand },
   eyebrow: { fontSize: 12, fontWeight: '600', color: colors.brand, marginTop: 36 },
-  h2: { fontSize: 22, fontWeight: '600', color: colors.ink, lineHeight: 28, marginTop: 4 },
-  rule: { width: 48, height: 2, borderRadius: 1, backgroundColor: colors.accent, opacity: 0.7, marginTop: 8, marginBottom: 16 },
-  featureRow: { marginBottom: 16 },
-  featureTitle: { fontSize: 15, fontWeight: '600', color: colors.ink },
+  h2: { fontSize: 22, fontWeight: '700', color: colors.ink, lineHeight: 28, marginTop: 4, letterSpacing: -0.4 },
+  featureRow: { marginBottom: 16, marginTop: 16 },
+  featureTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
   featureBody: { fontSize: 13, color: colors.inkSoft, lineHeight: 19, marginTop: 2 },
   stepRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   stepNum: { width: 28, height: 28, borderRadius: radius.sm, backgroundColor: 'rgba(11,11,20,0.04)', alignItems: 'center', justifyContent: 'center' },
@@ -170,7 +169,7 @@ const styles = StyleSheet.create({
   roleCheck: { fontSize: 12, fontWeight: '700', color: colors.good, lineHeight: 19 },
   rolePoint: { flex: 1, fontSize: 13, color: colors.inkSoft, lineHeight: 19 },
   cta: { alignItems: 'center', borderWidth: 1, borderColor: colors.lineSoft, borderRadius: radius.lg, backgroundColor: colors.card, padding: 20, marginTop: 32 },
-  ctaTitle: { fontSize: 20, fontWeight: '600', color: colors.ink, textAlign: 'center', lineHeight: 26, marginTop: 12 },
+  ctaTitle: { fontSize: 20, fontWeight: '700', color: colors.ink, textAlign: 'center', lineHeight: 26, marginTop: 12 },
   ctaBody: { fontSize: 13, color: colors.inkSoft, textAlign: 'center', lineHeight: 19, marginTop: 6 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.lineSoft, paddingTop: 16, marginTop: 24 },
   footerText: { fontSize: 12, color: colors.inkFaint },

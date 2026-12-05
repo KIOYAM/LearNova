@@ -36,10 +36,32 @@ export function getToken(): string | null {
   return token;
 }
 
+/**
+ * SecureStore has no web implementation. The web build is a preview surface, so
+ * it falls back to localStorage there; native builds keep the keychain/keystore.
+ */
+type WebStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void };
+const webStorage = (globalThis as { localStorage?: WebStorage }).localStorage;
+
+async function readKey(key: string): Promise<string | null> {
+  if (Platform.OS !== 'web') return SecureStore.getItemAsync(key);
+  try { return webStorage?.getItem(key) ?? null; } catch { return null; }
+}
+
+async function writeKey(key: string, value: string): Promise<void> {
+  if (Platform.OS !== 'web') { await SecureStore.setItemAsync(key, value); return; }
+  try { webStorage?.setItem(key, value); } catch { /* private mode */ }
+}
+
+async function removeKey(key: string): Promise<void> {
+  if (Platform.OS !== 'web') { await SecureStore.deleteItemAsync(key); return; }
+  try { webStorage?.removeItem(key); } catch { /* private mode */ }
+}
+
 export async function restoreSession(): Promise<{ token: string; baseUrl: string } | null> {
   try {
-    const savedToken = await SecureStore.getItemAsync(TOKEN_KEY);
-    const savedBase = await SecureStore.getItemAsync(BASE_KEY);
+    const savedToken = await readKey(TOKEN_KEY);
+    const savedBase = await readKey(BASE_KEY);
     if (!savedToken) return null;
     token = savedToken;
     baseUrl = savedBase || DEFAULT_BASE;
@@ -52,14 +74,14 @@ export async function restoreSession(): Promise<{ token: string; baseUrl: string
 export async function saveSession(nextBase: string, nextToken: string): Promise<void> {
   baseUrl = normalizeBase(nextBase);
   token = nextToken;
-  await SecureStore.setItemAsync(TOKEN_KEY, nextToken);
-  await SecureStore.setItemAsync(BASE_KEY, baseUrl);
+  await writeKey(TOKEN_KEY, nextToken);
+  await writeKey(BASE_KEY, baseUrl);
 }
 
 export async function clearSession(): Promise<void> {
   token = null;
   try {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await removeKey(TOKEN_KEY);
   } catch {
     /* the token is gone even if the store is unavailable */
   }

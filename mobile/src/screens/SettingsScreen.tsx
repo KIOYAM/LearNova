@@ -1,9 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { api, ApiError, clearSession, getBaseUrl } from '../api';
-import { colors } from '../theme';
+import { colors, radius } from '../theme';
 import type { User } from '../types';
-import { Badge, Button, Card, Field, Header, Notice, Row, Screen, T } from '../ui';
+import { Avatar, Badge, Button, Card, CardHead, Field, Header, Notice, Row, Screen, T } from '../ui';
 
 type Profile = { grade: string; exam: string; language: string; subjects: string[] };
 
@@ -59,18 +60,26 @@ export default function SettingsScreen({ user, onSignOut }: { user: User; onSign
 
   return (
     <Screen>
-      <Header title="Settings" subtitle="Your account, profile and connection." right={<Badge tone="brand">{user.role}</Badge>} />
+      <Header eyebrow="Account" title="Settings" subtitle="Your account, profile and connection." right={<Badge tone="brand">{user.role.charAt(0).toUpperCase() + user.role.slice(1)}</Badge>} />
       {error ? <Notice>{error}</Notice> : null}
       {saved ? <Notice tone="success">Profile saved.</Notice> : null}
 
       <Card>
-        <T variant="tiny" style={{ color: colors.inkFaint }}>Signed in as</T>
-        <T variant="h3" style={{ marginTop: 2 }}>{user.email}</T>
-        <T variant="small">Server: {getBaseUrl()}</T>
+        <Row style={{ gap: 12 }}>
+          <Avatar name={user.name} size={48} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T variant="h3" numberOfLines={1}>{user.name}</T>
+            <T variant="small" numberOfLines={1}>{user.email}</T>
+            <Row style={{ marginTop: 4, gap: 4 }}>
+              <Ionicons name="server-outline" size={12} color={colors.inkSoft} />
+              <T variant="small" style={{ fontSize: 11, flex: 1 }} numberOfLines={1}>{getBaseUrl()}</T>
+            </Row>
+          </View>
+        </Row>
       </Card>
 
       <Card>
-        <T variant="tiny" style={{ color: colors.inkFaint, marginBottom: 8 }}>Profile</T>
+        <CardHead title="Profile" subtitle="Used for greetings, recommendations and result sheets." />
         <Field label="Full name" value={name} onChangeText={setName} autoCapitalize="words" />
         <Field label="Grade / year" value={grade} onChangeText={setGrade} placeholder="Grade 10" />
         <Field label="Exam target" value={exam} onChangeText={setExam} placeholder="CBSE 2027" />
@@ -79,11 +88,14 @@ export default function SettingsScreen({ user, onSignOut }: { user: User; onSign
       </Card>
 
       <Card>
-        <T variant="tiny" style={{ color: colors.inkFaint }}>About</T>
-        <T variant="small" style={{ marginTop: 4 }}>
-          Learnova mobile · answers and grading are enforced by the server. Offline attempts are not supported; keep a connection while an assessment is open.
-        </T>
-        <View style={{ marginTop: 10 }}>
+        <CardHead title="About" subtitle="Learnova mobile · version 2.0.0" />
+        <Row style={{ alignItems: 'flex-start', gap: 8, backgroundColor: colors.paper, borderRadius: radius.sm, padding: 10 }}>
+          <Ionicons name="shield-checkmark-outline" size={16} color={colors.inkSoft} />
+          <T variant="small" style={{ flex: 1, fontSize: 12 }}>
+            Answers and grading are enforced by the server. Offline attempts are not supported; keep a connection while an assessment is open.
+          </T>
+        </Row>
+        <View style={{ marginTop: 12 }}>
           <Button title="Sign out" variant="danger" onPress={signOut} />
         </View>
       </Card>

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { api } from '../api';
-import { colors } from '../theme';
+import { countLabel } from '../format';
 import type { AdminOverview, AdminUser } from '../types';
+import { Avatar, Badge, Button, Card, Empty, Header, Loader, Notice, Row, Screen, SearchField, SectionTitle, Stat, T } from '../ui';
 
-type Limits = { defaultStudentLimit: number };
-import { Badge, Button, Card, Field, Header, Loader, Notice, Row, Screen, Stat, T } from '../ui';
+function titleCase(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 export default function AdminScreen() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [limits, setLimits] = useState<Limits | null>(null);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,14 +19,12 @@ export default function AdminScreen() {
   const load = useCallback(async (search = '') => {
     setLoading(true);
     try {
-      const [people, summary, platformLimits] = await Promise.all([
+      const [people, summary] = await Promise.all([
         api.get<{ users: AdminUser[] }>('/api/admin/users' + (search ? '?q=' + encodeURIComponent(search) : '')),
         api.get<AdminOverview>('/api/admin/overview'),
-        api.get<Limits>('/api/limits').catch(() => null),
       ]);
       setUsers(people.users);
       setOverview(summary);
-      setLimits(platformLimits);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load accounts.');
@@ -65,47 +64,44 @@ export default function AdminScreen() {
 
   return (
     <Screen onRefresh={() => load(query)} refreshing={loading}>
-      <Header title="Accounts" subtitle="Platform-wide user administration." right={<Badge tone="warn">Admin</Badge>} />
+      <Header eyebrow="Platform administration" title="Accounts" subtitle="Role changes take effect on the server immediately. Suspending an account revokes its sessions." right={<Badge tone="warn">Admin</Badge>} />
       {error ? <Notice>{error}</Notice> : null}
+
       {overview ? (
-        <>
-          <Row style={{ marginBottom: 12 }}>
-            <Stat label="Accounts" value={overview.users.total} note={overview.users.suspended + ' suspended'} />
-            <Stat label="Classrooms" value={overview.classrooms} note={overview.tests + ' assessments'} />
-          </Row>
-          {limits ? <T variant="small" style={{ marginBottom: 12, color: colors.inkFaint }}>Default student limit per teacher: {limits.defaultStudentLimit}</T> : null}
-        </>
-      ) : null}
-      <Row style={{ marginBottom: 4 }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Search accounts" value={query} onChangeText={setQuery} placeholder="name or email" autoCapitalize="none" onSubmitEditing={() => void load(query)} />
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+          <Stat label="Accounts" value={overview.users.total} note={overview.users.suspended + ' suspended'} icon="people-outline" />
+          <Stat label="Classrooms" value={overview.classrooms} note={overview.tests + ' assessments'} icon="school-outline" />
         </View>
-      </Row>
-      <Row style={{ marginBottom: 12 }}>
+      ) : null}
+
+      <SearchField value={query} onChangeText={setQuery} placeholder="Search by name or email" />
+      <Row style={{ marginBottom: 4, gap: 8 }}>
         <Button title="Search" variant="soft" onPress={() => void load(query)} style={{ flex: 1 }} />
         <Button title="Clear" variant="ghost" onPress={() => { setQuery(''); void load(''); }} style={{ flex: 1 }} />
       </Row>
 
-      {loading && users.length === 0 ? <Loader /> : users.map(user => (
+      <SectionTitle title="People" subtitle={users.length + (users.length === 1 ? ' account' : ' accounts')} />
+      {loading && users.length === 0 ? <Loader /> : users.length === 0 ? <Empty title="No accounts match" hint="Try a different name or email." /> : users.map(user => (
         <Card key={user.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1 }}>
-              <T variant="h3">{user.name}</T>
-              <T variant="small" style={{ marginTop: 2 }}>{user.email}</T>
-              <T variant="small" style={{ marginTop: 2, color: colors.inkFaint }}>{user.classrooms} classrooms · {user.attempts} attempts</T>
+          <Row style={{ alignItems: 'flex-start', gap: 12 }}>
+            <Avatar name={user.name} size={40} tone={user.role === 'admin' ? 'warn' : user.role === 'teacher' ? 'brand' : 'neutral'} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T variant="h3" numberOfLines={1}>{user.name}</T>
+              <T variant="small" numberOfLines={1}>{user.email}</T>
+              <T variant="small" style={{ marginTop: 2, fontSize: 11 }}>{countLabel(user.classrooms, 'classroom')} · {countLabel(user.attempts, 'attempt')}</T>
               {user.role === 'teacher' ? (
-                <T variant="small" style={{ marginTop: 2, color: colors.inkFaint }}>
-                  Student seats: {user.student_limit ?? limits?.defaultStudentLimit ?? '—'}{user.student_limit === null ? ' (platform default)' : ' (override)'}
+                <T variant="small" style={{ marginTop: 2, fontSize: 11 }}>
+                  Student seats: {user.student_limit === null ? 'Plan default' : user.student_limit}
                 </T>
               ) : null}
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <Badge tone={user.role === 'admin' ? 'warn' : user.role === 'teacher' ? 'brand' : 'neutral'}>{user.role}</Badge>
-              <Badge tone={user.status === 'active' ? 'good' : 'bad'}>{user.status}</Badge>
+              <Badge tone={user.role === 'admin' ? 'warn' : user.role === 'teacher' ? 'brand' : 'neutral'}>{titleCase(user.role)}</Badge>
+              <Badge tone={user.status === 'active' ? 'good' : 'bad'}>{titleCase(user.status)}</Badge>
             </View>
           </Row>
-          <Row style={{ marginTop: 10, gap: 8 }}>
-            <Button title="Role" variant="soft" onPress={() => changeRole(user)} style={{ flex: 1 }} />
+          <Row style={{ marginTop: 12, gap: 8 }}>
+            <Button title="Change role" variant="soft" onPress={() => changeRole(user)} style={{ flex: 1 }} />
             <Button title={user.status === 'active' ? 'Suspend' : 'Reactivate'} variant={user.status === 'active' ? 'danger' : 'ghost'} onPress={() => toggleStatus(user)} style={{ flex: 1 }} />
           </Row>
         </Card>

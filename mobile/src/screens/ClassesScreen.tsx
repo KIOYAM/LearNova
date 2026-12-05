@@ -1,11 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { api, ApiError, downloadMaterial } from '../api';
-import { formatDate, size } from '../format';
+import { countLabel, formatDate, size } from '../format';
 import { colors, radius, space } from '../theme';
 import type { ClassroomDetail, ClassroomSummary, TestResults, User } from '../types';
-import { Badge, Button, Card, Empty, Field, Header, Loader, Notice, Row, Screen, T } from '../ui';
+import { Avatar, Badge, Button, Card, CardHead, Empty, Field, Header, IconTile, Loader, Notice, Row, Screen, SectionTitle, T } from '../ui';
 
 async function shareMaterial(materialId: string, fileName: string, mimeType: string) {
   try {
@@ -66,6 +67,7 @@ export function ClassesScreen({ user, onOpenClass }: { user: User; onOpenClass: 
       {user.role !== 'student' ? (
         creating ? (
           <Card>
+            <CardHead title="New classroom" subtitle="Name it, then invite students by email." />
             <Field label="Classroom name" value={name} onChangeText={setName} placeholder="Grade 11 — Physics" />
             <Field label="Subject" value={subject} onChangeText={setSubject} placeholder="Physics" />
             <Row style={{ gap: 10 }}>
@@ -80,18 +82,32 @@ export function ClassesScreen({ user, onOpenClass }: { user: User; onOpenClass: 
 
       {loading && classrooms.length === 0 ? <Loader /> : classrooms.length === 0 ? (
         <Empty title="No classrooms yet" hint={user.role === 'student' ? 'Your teacher’s invitations appear here once you accept them.' : 'Create a classroom to invite students.'} />
-      ) : classrooms.map(room => (
-        <Pressable key={room.id} onPress={() => onOpenClass(room.id)} accessibilityRole="button">
-          <Card>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T variant="h3" style={{ flex: 1 }}>{room.name}</T>
-              <Badge tone={room.archived ? 'neutral' : 'brand'}>{room.archived ? 'Archived' : room.subject || 'General'}</Badge>
-            </Row>
-            {room.description ? <T variant="small" style={{ marginTop: 3 }} numberOfLines={2}>{room.description}</T> : null}
-            <T variant="small" style={{ marginTop: 4 }}>{room.students} students · {room.materials} materials · {room.tests} assessments</T>
-          </Card>
-        </Pressable>
-      ))}
+      ) : (
+        <>
+          <SectionTitle title={user.role === 'student' ? 'Your classes' : 'Your classrooms'} subtitle={classrooms.length + (classrooms.length === 1 ? ' classroom' : ' classrooms')} />
+          {classrooms.map(room => (
+            <Pressable key={room.id} onPress={() => onOpenClass(room.id)} accessibilityRole="button">
+              <Card>
+                <Row style={{ alignItems: 'flex-start', gap: 12 }}>
+                  <IconTile icon="school-outline" tone={room.archived ? 'grape' : 'sky'} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <T variant="h3" style={{ flex: 1 }} numberOfLines={2}>{room.name}</T>
+                      <Badge tone={room.archived ? 'neutral' : 'brand'}>{room.archived ? 'Archived' : room.subject || 'General'}</Badge>
+                    </Row>
+                    {room.description ? <T variant="small" style={{ marginTop: 3 }} numberOfLines={2}>{room.description}</T> : null}
+                    <Row style={{ marginTop: 8, flexWrap: 'wrap', gap: 10 }}>
+                      <Row style={{ gap: 4 }}><Ionicons name="people-outline" size={13} color={colors.inkSoft} /><T variant="small" style={{ fontSize: 12 }}>{room.students}</T></Row>
+                      <Row style={{ gap: 4 }}><Ionicons name="document-outline" size={13} color={colors.inkSoft} /><T variant="small" style={{ fontSize: 12 }}>{room.materials}</T></Row>
+                      <Row style={{ gap: 4 }}><Ionicons name="clipboard-outline" size={13} color={colors.inkSoft} /><T variant="small" style={{ fontSize: 12 }}>{room.tests}</T></Row>
+                    </Row>
+                  </View>
+                </Row>
+              </Card>
+            </Pressable>
+          ))}
+        </>
+      )}
     </Screen>
   );
 }
@@ -153,22 +169,23 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
 
       {detail ? (
         <>
-          <T variant="tiny" style={styles.section}>Participants · {detail.members.length}</T>
+          <SectionTitle title="Participants" subtitle={detail.members.length + (detail.members.length === 1 ? ' member' : ' members')} />
           <Card>
-            {detail.members.length === 0 ? <T variant="small">No members yet.</T> : detail.members.map(member => (
-              <Row key={member.id} style={{ justifyContent: 'space-between', paddingVertical: 5 }}>
-                <View style={{ flex: 1 }}>
+            {detail.members.length === 0 ? <T variant="small">No members yet.</T> : detail.members.map((member, index) => (
+              <Row key={member.id} style={[styles.memberRow, index > 0 ? styles.memberDivider : null]}>
+                <Avatar name={member.name} size={36} tone={member.role === 'teacher' ? 'brand' : 'neutral'} />
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <T variant="small" style={{ color: colors.ink, fontWeight: '600' }}>{member.name}</T>
-                  <T variant="small" style={{ fontSize: 11 }}>{member.email}{member.room ? ' · ' + member.room : ''}</T>
+                  <T variant="small" style={{ fontSize: 11 }} numberOfLines={1}>{member.email}{member.room ? ' · ' + member.room : ''}</T>
                 </View>
-                <Badge tone={member.role === 'teacher' ? 'brand' : 'neutral'}>{member.role}</Badge>
+                <Badge tone={member.role === 'teacher' ? 'brand' : 'neutral'}>{member.role.charAt(0).toUpperCase() + member.role.slice(1)}</Badge>
               </Row>
             ))}
           </Card>
 
           {detail.classroom.canManage ? (
             <>
-              <T variant="tiny" style={styles.section}>Invite a student</T>
+              <SectionTitle title="Invite a student" />
               <Card>
                 <Field label="Email" value={inviteEmail} onChangeText={setInviteEmail} autoCapitalize="none" keyboardType="email-address" placeholder="student@school.edu" />
                 <Button title="Create invitation link" onPress={() => void invite()} loading={inviting} />
@@ -180,7 +197,7 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
                   </>
                 ) : null}
                 {detail.invitations.length > 0 ? (
-                  <T variant="small" style={{ marginTop: 10, color: colors.inkFaint }}>
+                  <T variant="small" style={{ marginTop: 10 }}>
                     {detail.invitations.filter(item => item.status === 'pending').length} pending · {detail.invitations.length} total invitations
                   </T>
                 ) : null}
@@ -188,20 +205,21 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
             </>
           ) : null}
 
-          <T variant="tiny" style={styles.section}>Shared materials · {detail.materials.length}</T>
+          <SectionTitle title="Shared materials" subtitle={detail.materials.length + ' shared'} />
           {detail.materials.length === 0 ? <Empty title="No shared materials" hint="Teachers share files from the Materials library." /> : detail.materials.map(material => (
             <Card key={material.share_id}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <View style={{ flex: 1 }}>
+              <Row style={{ alignItems: 'flex-start', gap: 12 }}>
+                <IconTile icon="document-text-outline" tone="accent" size={40} />
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <T variant="h3" numberOfLines={2}>{material.title}</T>
-                  <T variant="small" style={{ marginTop: 2 }}>{material.file_name} · {size(material.size)}</T>
+                  <T variant="small" style={{ marginTop: 2 }} numberOfLines={1}>{material.file_name} · {size(material.size)}</T>
                 </View>
               </Row>
-              <Button title="Open / share file" variant="soft" onPress={() => void shareMaterial(material.id, material.file_name, material.mime_type)} style={{ marginTop: 10 }} />
+              <Button title="Open or share file" variant="soft" onPress={() => void shareMaterial(material.id, material.file_name, material.mime_type)} style={{ marginTop: 10 }} />
             </Card>
           ))}
 
-          <T variant="tiny" style={styles.section}>Assessments</T>
+          <SectionTitle title="Assessments" />
           {(() => {
             const rows = user.role === 'student'
               ? detail.tests.map(test => ({ id: test.id, title: test.title, phase: test.published_at ? (test.closed_at ? 'closed' : 'live') : 'draft', submissions: test.submissions }))
@@ -209,8 +227,8 @@ export function ClassDetailScreen({ id, user, onBack }: { id: string; user: User
             if (rows.length === 0) return <Empty title="No assessments yet" hint="Publish one from the web workspace." />;
             return rows.map(test => (
               <Card key={test.id}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <T variant="h3" style={{ flex: 1 }}>{test.title}</T>
+                <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <T variant="h3" style={{ flex: 1 }} numberOfLines={2}>{test.title}</T>
                   <Badge tone={test.phase === 'live' ? 'good' : test.phase === 'scheduled' ? 'brand' : 'neutral'}>{test.phase ?? 'draft'}</Badge>
                 </Row>
                 {user.role !== 'student' ? (
@@ -239,14 +257,17 @@ export function TestResultsScreen({ testId, title, onBack }: { testId: string; t
       {!data && !error ? <Loader /> : null}
       {data ? (
         <>
-          <T variant="tiny" style={styles.section}>Submitted · {data.attempts.length}</T>
+          <SectionTitle title="Submitted" subtitle={countLabel(data.attempts.length, 'submission')} />
           {data.attempts.length === 0 ? <Empty title="No submissions yet" /> : data.attempts.map(attempt => (
             <Card key={attempt.id}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <View style={{ flex: 1 }}>
-                  <T variant="h3">{attempt.name}</T>
-                  <T variant="small" style={{ marginTop: 2 }}>{attempt.status} · {formatDate(attempt.submitted_at)}</T>
-                </View>
+                <Row style={{ flex: 1, gap: 10 }}>
+                  <Avatar name={attempt.name} size={34} tone="neutral" />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T variant="h3" numberOfLines={1}>{attempt.name}</T>
+                    <T variant="small" style={{ marginTop: 2 }}>{attempt.status} · {formatDate(attempt.submitted_at)}</T>
+                  </View>
+                </Row>
                 <View style={{ alignItems: 'flex-end' }}>
                   <T variant="h3">{attempt.score}/{attempt.max_score}</T>
                   <T variant="small">{attempt.accuracy}%</T>
@@ -256,12 +277,15 @@ export function TestResultsScreen({ testId, title, onBack }: { testId: string; t
           ))}
           {data.notAttempted.length > 0 ? (
             <>
-              <T variant="tiny" style={styles.section}>Not attempted · {data.notAttempted.length}</T>
+              <SectionTitle title="Not attempted" subtitle={countLabel(data.notAttempted.length, 'student')} />
               <Card>
-                {data.notAttempted.map(student => (
-                  <Row key={student.id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                    <T variant="small" style={{ color: colors.ink }}>{student.name}</T>
-                    <T variant="small" style={{ fontSize: 11 }}>{student.email}</T>
+                {data.notAttempted.map((student, index) => (
+                  <Row key={student.id} style={[styles.memberRow, index > 0 ? styles.memberDivider : null]}>
+                    <Avatar name={student.name} size={30} tone="neutral" />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <T variant="small" style={{ color: colors.ink, fontWeight: '600' }} numberOfLines={1}>{student.name}</T>
+                      <T variant="small" style={{ fontSize: 11 }} numberOfLines={1}>{student.email}</T>
+                    </View>
                   </Row>
                 ))}
               </Card>
@@ -274,6 +298,6 @@ export function TestResultsScreen({ testId, title, onBack }: { testId: string; t
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: space.lg, marginBottom: space.sm, color: colors.inkFaint },
-  option: { borderRadius: radius.md },
+  memberRow: { paddingVertical: 7, gap: 10 },
+  memberDivider: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
 });

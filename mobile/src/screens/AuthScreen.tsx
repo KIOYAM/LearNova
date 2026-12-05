@@ -1,8 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError, DEFAULT_BASE, getBaseUrl, login, normalizeBase, register } from '../api';
-import { colors, radius, space, typography } from '../theme';
-import { Button, Field, Notice, Screen, T } from '../ui';
+import { colors, radius, space } from '../theme';
+import type { IconName } from '../ui';
+import { Button, Field, Notice, Screen, Segmented, T } from '../ui';
+
+const PORTALS: Array<{ value: 'student' | 'teacher' | 'admin'; label: string; icon: IconName }> = [
+  { value: 'student', label: 'Student', icon: 'person-outline' },
+  { value: 'teacher', label: 'Teacher', icon: 'briefcase-outline' },
+  { value: 'admin', label: 'Admin', icon: 'shield-checkmark-outline' },
+];
 
 export default function AuthScreen({ onDone, initialMode = 'login', onBack }: { onDone: () => void; initialMode?: 'login' | 'register'; onBack?: () => void }) {
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
@@ -36,26 +44,26 @@ export default function AuthScreen({ onDone, initialMode = 'login', onBack }: { 
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         {onBack ? (
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to the welcome screen" hitSlop={12} style={{ marginTop: 12, marginBottom: 4 }}>
-            <Text style={{ color: colors.brand, fontWeight: '600', fontSize: 14 }}>‹ Back</Text>
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to the welcome screen" hitSlop={12} style={styles.back}>
+            <Ionicons name="chevron-back" size={16} color={colors.brand} />
+            <Text style={styles.backLabel}>Back</Text>
           </Pressable>
         ) : null}
-        <View style={{ marginTop: 12, marginBottom: 20 }}>
+
+        <View style={{ marginTop: 8, marginBottom: 20 }}>
           <Text style={styles.wordmark}>Learnova</Text>
-          <T variant="small" style={{ marginTop: 4 }}>Read, practise, master.</T>
-          <T variant="display" style={{ marginTop: 18 }}>{mode === 'login' ? 'Sign in' : 'Create your account'}</T>
-          <T variant="small" style={{ marginTop: 4 }}>
+          <T variant="small" style={{ marginTop: 3 }}>Read, practise, master.</T>
+          <T variant="display" style={{ marginTop: 20 }}>{mode === 'login' ? 'Sign in' : 'Create your account'}</T>
+          <T variant="small" style={{ marginTop: 5 }}>
             {mode === 'login' ? 'Your classrooms, assessments and results on your phone.' : 'The first account on a fresh server becomes the platform administrator.'}
           </T>
         </View>
 
-        <View style={styles.tabs}>
-          {(['login', 'register'] as const).map(tab => (
-            <Pressable key={tab} onPress={() => { setMode(tab); setError(''); }} style={[styles.tab, mode === tab && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: mode === tab }}>
-              <Text style={[styles.tabLabel, mode === tab && { color: colors.white }]}>{tab === 'login' ? 'Sign in' : 'Register'}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented
+          value={mode}
+          onChange={tab => { setMode(tab); setError(''); }}
+          options={[{ value: 'login', label: 'Sign in' }, { value: 'register', label: 'Register' }]}
+        />
 
         {error ? <Notice>{error}</Notice> : null}
 
@@ -69,11 +77,15 @@ export default function AuthScreen({ onDone, initialMode = 'login', onBack }: { 
           <View style={{ marginBottom: space.md }}>
             <Text style={styles.fieldLabel}>Sign in as</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              {(['student', 'teacher', 'admin'] as const).map(option => (
-                <Pressable key={option} onPress={() => setPortal(option)} style={[styles.chip, portal === option && styles.chipActive]} accessibilityRole="radio" accessibilityState={{ checked: portal === option }}>
-                  <Text style={{ color: portal === option ? colors.brand : colors.inkSoft, fontWeight: '600', fontSize: 12, textTransform: 'capitalize' }}>{option}</Text>
-                </Pressable>
-              ))}
+              {PORTALS.map(option => {
+                const active = portal === option.value;
+                return (
+                  <Pressable key={option.value} onPress={() => setPortal(option.value)} style={[styles.chip, active ? styles.chipActive : null]} accessibilityRole="radio" accessibilityState={{ checked: active }}>
+                    <Ionicons name={option.icon} size={14} color={active ? colors.brand : colors.inkSoft} />
+                    <Text style={{ color: active ? colors.brand : colors.inkSoft, fontWeight: '600', fontSize: 12 }}>{option.label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         ) : null}
@@ -82,11 +94,15 @@ export default function AuthScreen({ onDone, initialMode = 'login', onBack }: { 
           <View style={{ marginBottom: space.md }}>
             <Text style={styles.fieldLabel}>I am a</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              {(['student', 'teacher'] as const).map(option => (
-                <Pressable key={option} onPress={() => setRole(option)} style={[styles.chip, role === option && styles.chipActive]} accessibilityRole="radio" accessibilityState={{ checked: role === option }}>
-                  <Text style={{ color: role === option ? colors.brand : colors.inkSoft, fontWeight: '600', fontSize: 13, textTransform: 'capitalize' }}>{option}</Text>
-                </Pressable>
-              ))}
+              {PORTALS.filter(option => option.value !== 'admin').map(option => {
+                const active = role === option.value;
+                return (
+                  <Pressable key={option.value} onPress={() => setRole(option.value as 'student' | 'teacher')} style={[styles.chip, active ? styles.chipActive : null]} accessibilityRole="radio" accessibilityState={{ checked: active }}>
+                    <Ionicons name={option.icon} size={14} color={active ? colors.brand : colors.inkSoft} />
+                    <Text style={{ color: active ? colors.brand : colors.inkSoft, fontWeight: '600', fontSize: 12 }}>{option.label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         ) : null}
@@ -106,7 +122,7 @@ export default function AuthScreen({ onDone, initialMode = 'login', onBack }: { 
         </View>
 
         <View style={styles.demoCard}>
-          <T variant="tiny" style={{ color: colors.inkFaint }}>Demo account</T>
+          <Text style={styles.fieldLabel}>Demo account</Text>
           <T variant="small" style={{ marginTop: 4 }}>
             After seeding: student@learnova.demo / teacher@learnova.demo · password Learnova#2026
           </T>
@@ -117,13 +133,11 @@ export default function AuthScreen({ onDone, initialMode = 'login', onBack }: { 
 }
 
 const styles = StyleSheet.create({
-  wordmark: { ...typography.h2, color: colors.ink },
-  tabs: { flexDirection: 'row', backgroundColor: 'rgba(11,11,20,0.06)', borderRadius: radius.pill, padding: 4, marginBottom: space.lg },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: radius.pill, alignItems: 'center' },
-  tabActive: { backgroundColor: colors.brand },
-  tabLabel: { fontSize: 13, fontWeight: '700', color: colors.inkSoft },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 1, marginTop: 12, marginBottom: 4, alignSelf: 'flex-start' },
+  backLabel: { color: colors.brand, fontWeight: '600', fontSize: 14 },
+  wordmark: { fontSize: 20, fontWeight: '700', color: colors.ink, letterSpacing: -0.5 },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: colors.inkSoft, marginBottom: 6 },
-  chip: { flex: 1, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, borderRadius: radius.md, paddingVertical: 10, alignItems: 'center' },
+  chip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, borderRadius: radius.md, paddingVertical: 10 },
   chipActive: { borderColor: 'rgba(11,87,255,0.4)', backgroundColor: colors.brandSoft },
-  demoCard: { borderWidth: 1, borderColor: colors.lineSoft, backgroundColor: colors.paper, borderRadius: radius.lg, padding: 14, marginTop: 8 },
+  demoCard: { borderWidth: 1, borderColor: colors.lineSoft, backgroundColor: colors.paperSunk, borderRadius: radius.lg, padding: 14, marginTop: 8 },
 });
