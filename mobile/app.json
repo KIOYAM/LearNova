@@ -29,6 +29,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "28edc825-b3f5-4241-84d0-4ad3acba83e9"
+      }
+    },
+    "owner": "nannak"
   }
 }
